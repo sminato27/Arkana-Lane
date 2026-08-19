@@ -1,12 +1,22 @@
 import { formatarDuracao, formatarNumero } from '../core/economy/formato.ts';
 import { custoDoProximoNivel } from '../core/systems/campeoes.ts';
+import { custoDaProximaEstrela, lerColecao, ESTRELAS_MAXIMAS } from '../core/systems/acoes.ts';
+import { progressoDoPity } from '../core/systems/gacha.ts';
+import {
+  bonusDoLoadout,
+  custoDoSlot,
+  nivelMaximoDeSlot,
+  tierDoLoadout,
+} from '../core/systems/equipamento.ts';
 import { ehStageDeChefe } from '../core/systems/progression.ts';
 import { ondasDoStage } from '../core/sim/tick.ts';
+import { nivelDeRessonancia } from '../core/systems/ressonancia.ts';
 import { buscarCampeao } from '../core/data/campeoes.ts';
 import { COMBATE } from '../core/sim/balance.ts';
-import type { GameState } from '../core/sim/GameState.ts';
+import { SLOTS, type Papel, type Slot, type Combatente } from '../core/domain/tipos.ts';
+import { timeDoJogador, type GameState } from '../core/sim/GameState.ts';
 import type { RelatorioDeRetorno } from '../core/sim/offline.ts';
-import type { Combatente } from '../core/domain/tipos.ts';
+import type { PullResultado } from '../core/systems/gacha.ts';
 
 const CORES_FACCAO: Record<string, string> = {
   aurora: 'var(--aurora)',
@@ -22,36 +32,64 @@ const NOMES_FACCAO: Record<string, string> = {
   forja: 'Forja',
 };
 
-const NOMES_PAPEL: Record<string, string> = {
+const NOMES_PAPEL: Record<Papel, string> = {
   guardiao: 'Guardião',
   cacador: 'Caçador',
   arcanista: 'Arcanista',
-  atirador: 'Franco-atirador',
+  atirador: 'Atirador',
   sentinela: 'Sentinela',
 };
+
+const NOMES_SLOT: Record<Slot, string> = {
+  arma: 'Arma',
+  elmo: 'Elmo',
+  peito: 'Peito',
+  botas: 'Botas',
+  anel: 'Anel',
+  talisma: 'Talismã',
+};
+
+const CORES_RARIDADE: Record<string, string> = {
+  comum: 'var(--texto-fraco)',
+  raro: 'var(--arcano)',
+  epico: 'var(--abismo)',
+  lendario: 'var(--ouro)',
+};
+
+export type Aba = 'batalha' | 'campeoes' | 'invocar' | 'equipar';
 
 export interface Callbacks {
   aoSubirNivel: (indice: number) => void;
   aoSubirTudo: () => void;
+  aoInvocar: (quantidade: number) => void;
+  aoSubirEstrela: (id: string) => void;
+  aoEscalar: (posicao: number, id: string) => void;
+  aoSubirSlot: (papel: Papel, slot: Slot) => void;
+  aoSubirLoadout: (papel: Papel) => void;
 }
+
+const estrelas = (n: number) => '★'.repeat(n) + '☆'.repeat(Math.max(0, ESTRELAS_MAXIMAS - n));
 
 /**
  * Interface em DOM.
  *
- * Ela lê o estado e emite intenções; nunca altera a simulação diretamente. A
- * arena também é DOM por enquanto — com arte placeholder não há o que uma
- * engine de render resolveria, e a camada está isolada para a troca por Pixi
- * quando a arte real chegar.
+ * Lê o estado e emite intenções; nunca altera a simulação diretamente. Só a aba
+ * visível é redesenhada, e cada painel guarda uma assinatura do que mostrou —
+ * redesenhar a 10 Hz sem necessidade custa bateria e derruba o foco no meio de
+ * um clique.
  */
 export class Interface {
   private readonly raiz: HTMLElement;
   private readonly callbacks: Callbacks;
 
+  private aba: Aba = 'batalha';
+  private papelAberto: Papel = 'guardiao';
+  private escalando: number | null = null;
+  private assinaturas = new Map<string, string>();
+
   private elMoedas!: HTMLElement;
-  private elStage!: HTMLElement;
-  private elArena!: HTMLElement;
-  private elCampeoes!: HTMLElement;
-  private assinaturaCampeoes = "";
+  private elAbas!: HTMLElement;
+  private elPainel!: HTMLElement;
 
   constructor(raiz: HTMLElement, callbacks: Callbacks) {
     this.raiz = raiz;
@@ -62,88 +100,166 @@ export class Interface {
   private montarEsqueleto(): void {
     this.raiz.innerHTML = `
       <div class="moedas"></div>
-      <div class="stage"></div>
-      <div class="arena">
-        <div class="lado inimigo"></div>
-        <div class="divisor"><span>ARKANA LANE</span></div>
-        <div class="lado jogador"></div>
-      </div>
-      <div class="campeoes"></div>
+      <div class="painel"></div>
+      <nav class="abas"></nav>
     `;
 
     this.elMoedas = this.raiz.querySelector('.moedas')!;
-    this.elStage = this.raiz.querySelector('.stage')!;
-    this.elArena = this.raiz.querySelector('.arena')!;
-    this.elCampeoes = this.raiz.querySelector('.campeoes')!;
+    this.elPainel = this.raiz.querySelector('.painel')!;
+    this.elAbas = this.raiz.querySelector('.abas')!;
 
-    // Delegação: um listener só, preso ao contêiner. O painel é redesenhado a
-    // cada mudança de estado, e reanexar listeners por botão a 10 Hz custaria
-    // caro e ainda deixaria cliques se perderem entre um quadro e outro.
-    this.elCampeoes.addEventListener('click', (evento) => {
-      const alvo = (evento.target as HTMLElement).closest<HTMLElement>('button');
-      if (!alvo || alvo.hasAttribute('disabled')) return;
+    this.elAbas.innerHTML = (
+      [
+        ['batalha', 'Batalha'],
+        ['campeoes', 'Campeões'],
+        ['invocar', 'Invocar'],
+        ['equipar', 'Equipar'],
+      ] as const
+    )
+      .map(([id, rotulo]) => `<button data-aba="${id}">${rotulo}</button>`)
+      .join('');
 
-      if (alvo.dataset['subirTudo'] !== undefined) this.callbacks.aoSubirTudo();
-      else if (alvo.dataset['subir'] !== undefined) {
-        this.callbacks.aoSubirNivel(Number(alvo.dataset['subir']));
-      }
+    // Delegação: um listener por região, não um por botão. Os painéis são
+    // reconstruídos a cada mudança, e listeners individuais se perderiam.
+    this.elAbas.addEventListener('click', (e) => {
+      const alvo = (e.target as HTMLElement).closest<HTMLElement>('[data-aba]');
+      if (!alvo) return;
+      this.aba = alvo.dataset['aba'] as Aba;
+      this.escalando = null;
+      this.assinaturas.clear();
+      this.aoTrocarAba?.();
     });
+
+    this.elPainel.addEventListener('click', (e) => this.tratarClique(e));
+  }
+
+  /** Ligado pelo main para forçar um redesenho imediato ao trocar de aba. */
+  aoTrocarAba: (() => void) | null = null;
+
+  private tratarClique(evento: Event): void {
+    const botao = (evento.target as HTMLElement).closest<HTMLElement>('button');
+    if (!botao || botao.hasAttribute('disabled')) return;
+    const d = botao.dataset;
+
+    if (d['subirTudo'] !== undefined) return this.callbacks.aoSubirTudo();
+    if (d['subir'] !== undefined) return this.callbacks.aoSubirNivel(Number(d['subir']));
+    if (d['invocar'] !== undefined) return this.callbacks.aoInvocar(Number(d['invocar']));
+    if (d['estrela'] !== undefined) return this.callbacks.aoSubirEstrela(d['estrela']);
+    if (d['subirLoadout'] !== undefined) {
+      return this.callbacks.aoSubirLoadout(d['subirLoadout'] as Papel);
+    }
+    if (d['slot'] !== undefined) {
+      return this.callbacks.aoSubirSlot(this.papelAberto, d['slot'] as Slot);
+    }
+    if (d['papel'] !== undefined) {
+      this.papelAberto = d['papel'] as Papel;
+      this.assinaturas.clear();
+      return this.aoTrocarAba?.();
+    }
+    if (d['escalarPos'] !== undefined) {
+      const pos = Number(d['escalarPos']);
+      this.escalando = this.escalando === pos ? null : pos;
+      this.assinaturas.clear();
+      return this.aoTrocarAba?.();
+    }
+    if (d['escolher'] !== undefined && this.escalando !== null) {
+      this.callbacks.aoEscalar(this.escalando, d['escolher']);
+      this.escalando = null;
+      this.assinaturas.clear();
+      return this.aoTrocarAba?.();
+    }
+  }
+
+  /** Redesenha só se a assinatura mudou. Devolve se de fato redesenhou. */
+  private trocar(chave: string, assinatura: string, html: () => string, alvo: HTMLElement): void {
+    if (this.assinaturas.get(chave) === assinatura) return;
+    this.assinaturas.set(chave, assinatura);
+    alvo.innerHTML = html();
   }
 
   atualizar(estado: GameState): void {
     this.desenharMoedas(estado);
-    this.desenharStage(estado);
-    this.desenharArena(estado);
-    this.desenharCampeoes(estado);
+    this.desenharAbas();
+
+    switch (this.aba) {
+      case 'batalha':
+        return this.desenharBatalha(estado);
+      case 'campeoes':
+        return this.desenharCampeoes(estado);
+      case 'invocar':
+        return this.desenharInvocar(estado);
+      case 'equipar':
+        return this.desenharEquipar(estado);
+    }
   }
 
   private desenharMoedas(estado: GameState): void {
-    this.elMoedas.innerHTML = `
-      <div class="moeda">
-        <span class="valor">${formatarNumero(estado.moedas.ouro)}</span>
-        <span class="rotulo">Ouro</span>
-      </div>
-      <div class="moeda">
-        <span class="valor">${estado.stageMaximo}</span>
-        <span class="rotulo">Stage máximo</span>
-      </div>
-      <div class="moeda">
-        <span class="valor">${formatarDuracao(estado.estatisticas.msJogados)}</span>
-        <span class="rotulo">Tempo jogado</span>
-      </div>
-    `;
+    const m = estado.moedas;
+    this.trocar(
+      'moedas',
+      `${Math.floor(m.ouro)}|${m.gema}|${m.pergaminho}|${estado.stageMaximo}`,
+      () => `
+        <div class="moeda"><span class="valor ouro">${formatarNumero(m.ouro)}</span><span class="rotulo">Ouro</span></div>
+        <div class="moeda"><span class="valor gema">${formatarNumero(m.gema)}</span><span class="rotulo">Gemas</span></div>
+        <div class="moeda"><span class="valor perg">${formatarNumero(m.pergaminho)}</span><span class="rotulo">Pergaminhos</span></div>
+        <div class="moeda"><span class="valor">${estado.stageMaximo}</span><span class="rotulo">Stage máx.</span></div>
+      `,
+      this.elMoedas,
+    );
   }
 
-  private desenharStage(estado: GameState): void {
+  private desenharAbas(): void {
+    for (const b of this.elAbas.querySelectorAll<HTMLElement>('[data-aba]')) {
+      b.classList.toggle('ativa', b.dataset['aba'] === this.aba);
+    }
+  }
+
+  // ---------------------------------------------------------------- batalha
+
+  private desenharBatalha(estado: GameState): void {
     const chefe = ehStageDeChefe(estado.stageAtual);
     const total = ondasDoStage(estado.stageAtual);
     const faccao = estado.faccaoDoStage;
+    const b = estado.batalha;
 
-    this.elStage.innerHTML = `
-      <div>
-        <div class="titulo">Stage ${estado.stageAtual}</div>
-        <div class="sub">${chefe ? 'Guardião do Portal' : `Onda ${estado.ondaAtual} de ${total}`}
-          &middot; ${estado.estatisticas.batalhasVencidas} vitórias</div>
-      </div>
-      <div style="display:flex;gap:6px">
-        ${chefe ? '<span class="selo chefe">Chefe</span>' : ''}
-        <span class="selo faccao-${faccao}">${NOMES_FACCAO[faccao]}</span>
-      </div>
-    `;
-  }
-
-  private desenharArena(estado: GameState): void {
-    const inimigos = this.elArena.querySelector<HTMLElement>('.lado.inimigo')!;
-    const jogador = this.elArena.querySelector<HTMLElement>('.lado.jogador')!;
-
-    if (!estado.batalha) {
-      inimigos.innerHTML = '';
-      jogador.innerHTML = '';
-      return;
+    if (this.assinaturas.get('estrutura-batalha') !== 'v1') {
+      this.assinaturas.set('estrutura-batalha', 'v1');
+      this.assinaturas.delete('cabecalho');
+      this.assinaturas.delete('timeBatalha');
+      this.elPainel.innerHTML = `
+        <div class="stage"></div>
+        <div class="arena">
+          <div class="lado inimigo"></div>
+          <div class="divisor"><span>ARKANA LANE</span></div>
+          <div class="lado jogador"></div>
+        </div>
+        <div class="campeoes"></div>
+      `;
     }
 
-    inimigos.innerHTML = estado.batalha.inimigos.map((c) => this.unidade(c)).join('');
-    jogador.innerHTML = estado.batalha.jogador.map((c) => this.unidade(c)).join('');
+    this.trocar(
+      'cabecalho',
+      `${estado.stageAtual}|${estado.ondaAtual}|${estado.estatisticas.batalhasVencidas}`,
+      () => `
+        <div>
+          <div class="titulo">Stage ${estado.stageAtual}</div>
+          <div class="sub">${chefe ? 'Guardião do Portal' : `Onda ${estado.ondaAtual} de ${total}`}
+            &middot; ${estado.estatisticas.batalhasVencidas} vitórias</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          ${chefe ? '<span class="selo chefe">Chefe</span>' : ''}
+          <span class="selo faccao-${faccao}">${NOMES_FACCAO[faccao]}</span>
+        </div>
+      `,
+      this.elPainel.querySelector('.stage')!,
+    );
+
+    const inimigos = this.elPainel.querySelector<HTMLElement>('.lado.inimigo')!;
+    const jogador = this.elPainel.querySelector<HTMLElement>('.lado.jogador')!;
+    inimigos.innerHTML = b ? b.inimigos.map((c) => this.unidade(c)).join('') : '';
+    jogador.innerHTML = b ? b.jogador.map((c) => this.unidade(c)).join('') : '';
+
+    this.desenharPainelDeNivel(estado);
   }
 
   private unidade(c: Combatente): string {
@@ -162,53 +278,272 @@ export class Interface {
     `;
   }
 
-  private desenharCampeoes(estado: GameState): void {
-    const podeAlgum = estado.time.some(
-      (c) => estado.moedas.ouro >= custoDoProximoNivel(c.nivel),
-    );
-
-    // O painel só muda quando um nível sobe ou quando um botão passa a caber no
-    // bolso. Redesenhar a 10 Hz sem necessidade custa bateria e ainda derruba o
-    // foco do teclado no meio de um clique.
+  private desenharPainelDeNivel(estado: GameState): void {
+    const time = timeDoJogador(estado);
     const assinatura =
-      estado.time.map((c) => c.nivel).join(',') +
+      time.map((c) => `${c.id}:${c.nivel}`).join(',') +
       '|' +
-      estado.time.map((c) => (estado.moedas.ouro >= custoDoProximoNivel(c.nivel) ? 1 : 0)).join('');
+      time.map((c) => (estado.moedas.ouro >= custoDoProximoNivel(c.nivel) ? 1 : 0)).join('');
 
-    if (assinatura === this.assinaturaCampeoes) return;
-    this.assinaturaCampeoes = assinatura;
+    this.trocar(
+      'timeBatalha',
+      assinatura,
+      () => {
+        const podeAlgum = time.some((c) => estado.moedas.ouro >= custoDoProximoNivel(c.nivel));
+        const linhas = time
+          .map((possuido, i) => {
+            const def = buscarCampeao(possuido.id);
+            const custo = custoDoProximoNivel(possuido.nivel);
+            const pode = estado.moedas.ouro >= custo;
+            return `
+              <div class="campeao">
+                <div class="marca" style="background:${CORES_FACCAO[def.faccao]}">${def.nome.charAt(0)}</div>
+                <div class="info">
+                  <div class="nome">${def.nome} <span class="fraco">nv ${possuido.nivel}</span></div>
+                  <div class="detalhe">${NOMES_PAPEL[def.papel]} &middot; ${NOMES_FACCAO[def.faccao]}</div>
+                </div>
+                <button data-subir="${i}" ${pode ? '' : 'disabled'}>
+                  <span>Subir</span><span class="custo">${formatarNumero(custo)}</span>
+                </button>
+              </div>`;
+          })
+          .join('');
 
-    const linhas = estado.time
-      .map((possuido, i) => {
-        const def = buscarCampeao(possuido.id);
-        const custo = custoDoProximoNivel(possuido.nivel);
-        const pode = estado.moedas.ouro >= custo;
+        return `${linhas}
+          <div class="acoes">
+            <button class="primario" data-subir-tudo ${podeAlgum ? '' : 'disabled'}>
+              <span>Subir tudo que puder</span>
+            </button>
+          </div>`;
+      },
+      this.elPainel.querySelector('.campeoes')!,
+    );
+  }
+
+  // --------------------------------------------------------------- campeões
+
+  private desenharCampeoes(estado: GameState): void {
+    const colecao = lerColecao(estado);
+    const ressonancia = nivelDeRessonancia(estado.colecao);
+    const possuidos = colecao.filter((c) => c.possui).length;
+
+    const assinatura =
+      `${this.escalando}|${ressonancia}|` +
+      colecao.map((c) => `${c.possui ? 1 : 0}${c.estrelas}${c.fragmentos}${c.noTime ? 1 : 0}`).join('');
+
+    this.trocar(
+      'colecao',
+      assinatura,
+      () => {
+        const escalacao = estado.time
+          .map((id, pos) => {
+            const def = buscarCampeao(id);
+            const ativo = this.escalando === pos;
+            return `<button class="vaga${ativo ? ' ativa' : ''}" data-escalar-pos="${pos}">
+              <span class="marca" style="background:${CORES_FACCAO[def.faccao]}">${def.nome.charAt(0)}</span>
+              <span class="vaga-nome">${def.nome}</span>
+              <span class="fraco">${NOMES_PAPEL[def.papel]}</span>
+            </button>`;
+          })
+          .join('');
+
+        const lista = colecao
+          .map((c) => {
+            const def = buscarCampeao(c.id);
+            const custo = custoDaProximaEstrela(c.estrelas);
+            const podeEstrela = c.possui && custo !== null && c.fragmentos >= custo;
+            const selecionavel = c.possui && this.escalando !== null;
+
+            return `
+              <div class="carta${c.possui ? '' : ' bloqueada'}${c.noTime ? ' no-time' : ''}">
+                <div class="marca" style="background:${CORES_FACCAO[def.faccao]}">${def.nome.charAt(0)}</div>
+                <div class="info">
+                  <div class="nome">${def.nome}
+                    <span class="raridade" style="color:${CORES_RARIDADE[def.raridade]}">${def.raridade}</span>
+                  </div>
+                  <div class="detalhe">${NOMES_PAPEL[def.papel]} &middot; ${NOMES_FACCAO[def.faccao]}</div>
+                  ${
+                    c.possui
+                      ? `<div class="detalhe"><span class="astros">${estrelas(c.estrelas)}</span>
+                           nv ${c.nivel} &middot; ${c.fragmentos} frag.</div>`
+                      : '<div class="detalhe">Ainda não invocado</div>'
+                  }
+                </div>
+                ${
+                  selecionavel
+                    ? `<button class="primario" data-escolher="${c.id}"><span>Escalar</span></button>`
+                    : c.possui && custo !== null
+                      ? `<button data-estrela="${c.id}" ${podeEstrela ? '' : 'disabled'}>
+                           <span>★</span><span class="custo">${c.fragmentos}/${custo}</span></button>`
+                      : ''
+                }
+              </div>`;
+          })
+          .join('');
 
         return `
-          <div class="campeao">
-            <div class="marca" style="background:${CORES_FACCAO[def.faccao]}">${def.nome.charAt(0)}</div>
-            <div class="info">
-              <div class="nome">${def.nome} <span style="color:var(--texto-fraco);font-weight:400">nv ${possuido.nivel}</span></div>
-              <div class="detalhe">${NOMES_PAPEL[def.papel]} &middot; ${NOMES_FACCAO[def.faccao]}</div>
-            </div>
-            <button data-subir="${i}" ${pode ? '' : 'disabled'}>
-              <span>Subir</span>
-              <span class="custo">${formatarNumero(custo)}</span>
-            </button>
+          <div class="secao">
+            <h3>Time ${this.escalando !== null ? '<span class="dica">escolha um campeão abaixo</span>' : ''}</h3>
+            <div class="escalacao">${escalacao}</div>
+            <p class="nota">Ressonância: todo campeão fora do time entra automaticamente no
+              nível <strong>${ressonancia}</strong>. Trocar de time não custa nada.</p>
           </div>
-        `;
-      })
-      .join('');
-
-    this.elCampeoes.innerHTML = `
-      ${linhas}
-      <div class="acoes">
-        <button class="primario" data-subir-tudo ${podeAlgum ? '' : 'disabled'}>
-          <span>Subir tudo que puder</span>
-        </button>
-      </div>
-    `;
+          <div class="secao">
+            <h3>Coleção <span class="dica">${possuidos} de ${colecao.length}</span></h3>
+            <div class="cartas">${lista}</div>
+          </div>`;
+      },
+      this.elPainel,
+    );
   }
+
+  // ---------------------------------------------------------------- invocar
+
+  private desenharInvocar(estado: GameState): void {
+    const pity = progressoDoPity(estado);
+    const assinatura = `${estado.moedas.pergaminho}|${pity.paraLendario}|${pity.paraCarta}|${estado.gacha.cartasDeEscolha}`;
+
+    this.trocar(
+      'invocar',
+      assinatura,
+      () => {
+        const pode = (n: number) => estado.moedas.pergaminho >= n;
+        const pctLendario = (1 - pity.paraLendario / 60) * 100;
+        const pctCarta = (1 - pity.paraCarta / 100) * 100;
+
+        return `
+          <div class="secao">
+            <h3>Invocar</h3>
+            <div class="pity">
+              <div class="pity-linha">
+                <span>Lendário garantido em <strong>${pity.paraLendario}</strong></span>
+                <div class="barra grande"><i style="width:${pctLendario.toFixed(1)}%;background:var(--ouro)"></i></div>
+              </div>
+              <div class="pity-linha">
+                <span>Carta de Escolha em <strong>${pity.paraCarta}</strong></span>
+                <div class="barra grande"><i style="width:${pctCarta.toFixed(1)}%;background:var(--energia)"></i></div>
+              </div>
+            </div>
+            <div class="acoes">
+              <button data-invocar="1" ${pode(1) ? '' : 'disabled'}>
+                <span>Invocar 1</span><span class="custo">1 pergaminho</span></button>
+              <button class="primario" data-invocar="10" ${pode(10) ? '' : 'disabled'}>
+                <span>Invocar 10</span><span class="custo">10 pergaminhos</span></button>
+            </div>
+            <p class="nota">Invocação de dez garante ao menos um Épico.
+              Campeão repetido vira Fragmento dele mesmo — nenhum pull é perdido.</p>
+          </div>
+          <div class="secao">
+            <h3>Probabilidades</h3>
+            <table class="odds">
+              <tr><td>Lendário</td><td>2,00%</td></tr>
+              <tr><td>Épico</td><td>10,00%</td></tr>
+              <tr><td>Raro</td><td>33,00%</td></tr>
+              <tr><td>Comum</td><td>55,00%</td></tr>
+            </table>
+            <p class="nota">Taxas por invocação individual, antes das garantias acima.</p>
+          </div>`;
+      },
+      this.elPainel,
+    );
+  }
+
+  /** Mostra o que saiu numa invocação. Fica na tela até o jogador fechar. */
+  mostrarPulls(pulls: PullResultado[], cartasGanhas: number, aoFechar: () => void): void {
+    const aviso = document.createElement('div');
+    aviso.className = 'retorno';
+    aviso.innerHTML = `
+      <div class="cartao largo">
+        <h2>Invocação</h2>
+        <div class="pulls">
+          ${pulls
+            .map((p) => {
+              const def = buscarCampeao(p.id);
+              return `<div class="pull" style="border-color:${CORES_RARIDADE[p.raridade]}">
+                <div class="marca" style="background:${CORES_FACCAO[def.faccao]}">${def.nome.charAt(0)}</div>
+                <div class="pull-nome">${def.nome}</div>
+                <div class="pull-tag" style="color:${CORES_RARIDADE[p.raridade]}">
+                  ${p.novo ? 'NOVO' : `+${p.fragmentos} frag.`}</div>
+              </div>`;
+            })
+            .join('')}
+        </div>
+        ${cartasGanhas > 0 ? `<p class="destaque">+${cartasGanhas} Carta de Escolha</p>` : ''}
+        <button class="primario" data-fechar><span>Continuar</span></button>
+      </div>`;
+
+    aviso.querySelector('[data-fechar]')?.addEventListener('click', () => {
+      aviso.remove();
+      aoFechar();
+    });
+    document.body.appendChild(aviso);
+  }
+
+  // ---------------------------------------------------------------- equipar
+
+  private desenharEquipar(estado: GameState): void {
+    const papel = this.papelAberto;
+    const loadout = estado.equipamento[papel];
+    const teto = nivelMaximoDeSlot(estado.stageMaximo);
+    const assinatura = `${papel}|${Math.floor(estado.moedas.ouro)}|${SLOTS.map((s) => loadout[s]).join(',')}|${teto}`;
+
+    this.trocar(
+      'equipar',
+      assinatura,
+      () => {
+        const abas = (Object.keys(NOMES_PAPEL) as Papel[])
+          .map(
+            (p) =>
+              `<button class="chip${p === papel ? ' ativa' : ''}" data-papel="${p}">${NOMES_PAPEL[p]}</button>`,
+          )
+          .join('');
+
+        const linhas = SLOTS.map((slot) => {
+          const nivel = loadout[slot];
+          const custo = custoDoSlot(nivel);
+          const noTeto = nivel >= teto;
+          const pode = !noTeto && estado.moedas.ouro >= custo;
+          return `
+            <div class="campeao">
+              <div class="marca slot">${NOMES_SLOT[slot].charAt(0)}</div>
+              <div class="info">
+                <div class="nome">${NOMES_SLOT[slot]} <span class="fraco">nv ${nivel}</span></div>
+                <div class="detalhe">${noTeto ? 'No limite do stage atual' : `+${(nivel * 2).toFixed(0)}% ATK e HP`}</div>
+              </div>
+              <button data-slot="${slot}" ${pode ? '' : 'disabled'}>
+                <span>Subir</span><span class="custo">${noTeto ? '—' : formatarNumero(custo)}</span>
+              </button>
+            </div>`;
+        }).join('');
+
+        const podeAlgum = SLOTS.some(
+          (s) => loadout[s] < teto && estado.moedas.ouro >= custoDoSlot(loadout[s]),
+        );
+
+        return `
+          <div class="secao">
+            <h3>Equipamento por classe</h3>
+            <div class="chips">${abas}</div>
+            <p class="nota">O kit pertence ao papel, não ao campeão. Qualquer
+              ${NOMES_PAPEL[papel]} que entrar no time já usa este equipamento.</p>
+            <div class="resumo">
+              <span>Bônus atual <strong>+${(bonusDoLoadout(loadout) * 100).toFixed(0)}%</strong></span>
+              <span>Conjunto <strong>tier ${tierDoLoadout(loadout)}</strong></span>
+              <span>Teto <strong>nv ${teto}</strong></span>
+            </div>
+            ${linhas}
+            <div class="acoes">
+              <button class="primario" data-subir-loadout="${papel}" ${podeAlgum ? '' : 'disabled'}>
+                <span>Melhorar o que puder</span>
+              </button>
+            </div>
+          </div>`;
+      },
+      this.elPainel,
+    );
+  }
+
+  // ---------------------------------------------------------------- retorno
 
   /** Tela de boas-vindas com o acúmulo offline. Só aparece se houve ganho. */
   mostrarRetorno(relatorio: RelatorioDeRetorno, aoFechar: () => void): void {
@@ -226,15 +561,12 @@ export class Interface {
             : '.'
         }</p>
         <button class="primario" data-fechar><span>Continuar</span></button>
-      </div>
-    `;
+      </div>`;
 
     aviso.querySelector('[data-fechar]')?.addEventListener('click', () => {
       aviso.remove();
       aoFechar();
     });
-
     document.body.appendChild(aviso);
   }
 }
-

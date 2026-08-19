@@ -65,3 +65,19 @@ export function estaVivo(c: Combatente): boolean {
 export function linhaDoPapel(papel: Papel): Linha {
   return papel === 'guardiao' || papel === 'cacador' ? 'frente' : 'tras';
 }
+
+export const SLOTS = ['arma', 'elmo', 'peito', 'botas', 'anel', 'talisma'] as const;
+export type Slot = (typeof SLOTS)[number];
+
+/**
+ * Equipamento pertence ao papel, não ao campeão.
+ *
+ * Você melhora "o kit do Guardião", e qualquer Guardião que entrar no time já
+ * usa. Isso elimina a microgestão de inventário e torna trocar de campeão
+ * barato — o que, por sua vez, é o que faz o gacha valer alguma coisa.
+ */
+export type Loadout = Record<Slot, number>;
+
+export function loadoutVazio(): Loadout {
+  return { arma: 0, elmo: 0, peito: 0, botas: 0, anel: 0, talisma: 0 };
+}

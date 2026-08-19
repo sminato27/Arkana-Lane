@@ -1,6 +1,8 @@
 import { CAMPEAO, COMBATE, CURVA, GACHA, INIMIGO } from '../sim/balance.ts';
 import { BASE_POR_PAPEL, MULTIPLICADOR_RARIDADE, buscarCampeao } from '../data/campeoes.ts';
 import { bonusDeFaccao } from './faccoes.ts';
+import { bonusDoLoadout } from './equipamento.ts';
+import { comRessonancia } from './ressonancia.ts';
 import { multiplicadorHpChefe, poderDoStage } from './progression.ts';
 import {
   linhaDoPapel,
@@ -9,6 +11,8 @@ import {
   type CampeaoPossuido,
   type Combatente,
   type Faccao,
+  type Loadout,
+  type Papel,
 } from '../domain/tipos.ts';
 
 export function multiplicadorDeNivel(nivel: number): number {
@@ -56,11 +60,25 @@ export function poderDoTime(time: readonly CampeaoPossuido[]): number {
   }, 0);
 }
 
-export function montarTimeDoJogador(time: readonly CampeaoPossuido[]): Combatente[] {
-  const bonus = bonusDeFaccao(time.map((c) => buscarCampeao(c.id).faccao));
+export interface ContextoDoTime {
+  /** Quinto nível mais alto da coleção. Ver `ressonancia.ts`. */
+  nivelRessonancia?: number;
+  /** Loadout por papel. Cada campeão herda o do seu papel. */
+  equipamento?: Record<Papel, Loadout>;
+}
 
-  return time.map((possuido) => {
+export function montarTimeDoJogador(
+  time: readonly CampeaoPossuido[],
+  contexto: ContextoDoTime = {},
+): Combatente[] {
+  const bonusFaccao = bonusDeFaccao(time.map((c) => buscarCampeao(c.id).faccao));
+  const nivelRessonancia = contexto.nivelRessonancia ?? 0;
+
+  return time.map((bruto) => {
+    const possuido = comRessonancia(bruto, nivelRessonancia);
     const def = buscarCampeao(possuido.id);
+    const loadout = contexto.equipamento?.[def.papel];
+    const bonus = bonusFaccao + (loadout ? bonusDoLoadout(loadout) : 0);
     const atributos = atributosDe(possuido, bonus);
     return {
       id: def.id,

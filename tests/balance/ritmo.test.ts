@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { novoJogo, type GameState } from '../../src/core/sim/GameState.ts';
+import { novoJogo, timeDoJogador, type GameState } from '../../src/core/sim/GameState.ts';
 import { tick } from '../../src/core/sim/tick.ts';
 import { subirTudoQuePuder } from '../../src/core/systems/acoes.ts';
 import { PRESTIGIO } from '../../src/core/sim/balance.ts';
@@ -55,7 +55,8 @@ describe('ritmo da primeira sessao', () => {
 
   it('o jogador nao trava antes de ver o sistema de niveis funcionar', () => {
     const estado = jogar(novoJogo(0), 5 * MINUTO);
-    const nivelMedio = estado.time.reduce((s, c) => s + c.nivel, 0) / estado.time.length;
+    const nivelMedio =
+      timeDoJogador(estado).reduce((s, c) => s + c.nivel, 0) / estado.time.length;
     expect(nivelMedio).toBeGreaterThan(1);
   });
 

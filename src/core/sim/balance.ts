@@ -145,6 +145,33 @@ export const GACHA = {
   bonusPorEstrela: 0.12,
 } as const;
 
+export const EQUIPAMENTO = {
+  /** Seis slots por papel, como manda o padrão do gênero. */
+  slots: ['arma', 'elmo', 'peito', 'botas', 'anel', 'talisma'] as const,
+  custoBase: 60,
+  crescimentoCusto: 1.09,
+  /** Ganho de ATK e HP por nível de slot, para todo campeão daquele papel. */
+  bonusPorNivel: 0.02,
+  /**
+   * Bônus de conjunto: a cada dez níveis no slot mais fraco do papel. Amarrar
+   * ao mais fraco recompensa subir tudo em vez de despejar num slot só.
+   */
+  bonusPorTier: 0.05,
+  niveisPorTier: 10,
+} as const;
+
+export const RECOMPENSAS = {
+  /**
+   * Faucet provisório de Pergaminho e Gema.
+   *
+   * As missões diárias e o calendário de login chegam na Fase 4, e são eles que
+   * vão sustentar a economia de invocação. Até lá o progresso na campanha faz
+   * esse papel — generoso de propósito, para que o gacha possa ser exercitado.
+   */
+  pergaminhoPorStageNovo: 1,
+  gemasPorChefe: 25,
+} as const;
+
 export const TORRE = {
   /**
    * A torre cresce mais rapido que a campanha de proposito: ela e a parede

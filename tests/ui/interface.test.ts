@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Interface } from '../../src/ui/Interface.ts';
-import { novoJogo } from '../../src/core/sim/GameState.ts';
+import { novoJogo, timeDoJogador } from '../../src/core/sim/GameState.ts';
 import { tick } from '../../src/core/sim/tick.ts';
 import { subirNivel, subirTudoQuePuder } from '../../src/core/systems/acoes.ts';
 
@@ -19,7 +19,13 @@ function montar() {
       subirTudoQuePuder(estado);
       ui.atualizar(estado);
     },
+    aoInvocar: () => {},
+    aoSubirEstrela: () => {},
+    aoEscalar: () => {},
+    aoSubirSlot: () => {},
+    aoSubirLoadout: () => {},
   });
+  ui.aoTrocarAba = () => ui.atualizar(estado);
 
   ui.atualizar(estado);
   return { raiz, estado, ui };
@@ -72,9 +78,9 @@ describe('o botao de subir nivel funciona de verdade', () => {
     const botao = raiz.querySelector<HTMLButtonElement>('[data-subir="0"]')!;
     expect(botao.hasAttribute('disabled')).toBe(false);
 
-    const antes = estado.time[0]!.nivel;
+    const antes = estado.colecao[estado.time[0]!]!.nivel;
     botao.click();
-    expect(estado.time[0]!.nivel).toBe(antes + 1);
+    expect(estado.colecao[estado.time[0]!]!.nivel).toBe(antes + 1);
     expect(estado.moedas.ouro).toBeLessThan(10_000);
   });
 
@@ -88,7 +94,7 @@ describe('o botao de subir nivel funciona de verdade', () => {
     for (let i = 0; i < 5; i++) {
       raiz.querySelector<HTMLButtonElement>('[data-subir="0"]')!.click();
     }
-    expect(estado.time[0]!.nivel).toBe(6);
+    expect(estado.colecao[estado.time[0]!]!.nivel).toBe(6);
   });
 
   it('subir tudo gasta o ouro em varios campeoes', () => {
@@ -98,15 +104,15 @@ describe('o botao de subir nivel funciona de verdade', () => {
 
     raiz.querySelector<HTMLButtonElement>('[data-subir-tudo]')!.click();
 
-    expect(estado.time.every((c) => c.nivel > 1)).toBe(true);
+    expect(timeDoJogador(estado).every((c) => c.nivel > 1)).toBe(true);
     expect(estado.moedas.ouro).toBeLessThan(50_000);
   });
 
   it('clicar num botao desabilitado nao faz nada', () => {
     const { raiz, estado } = montar();
-    const antes = estado.time[0]!.nivel;
+    const antes = estado.colecao[estado.time[0]!]!.nivel;
     raiz.querySelector<HTMLButtonElement>('[data-subir="0"]')!.click();
-    expect(estado.time[0]!.nivel).toBe(antes);
+    expect(estado.colecao[estado.time[0]!]!.nivel).toBe(antes);
   });
 });
 

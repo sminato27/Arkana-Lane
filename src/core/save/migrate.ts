@@ -1,4 +1,5 @@
-import { VERSAO_SAVE, novoJogo, type GameState } from '../sim/GameState.ts';
+import { VERSAO_SAVE, novoJogo, equipamentoInicial, type GameState } from '../sim/GameState.ts';
+import type { CampeaoPossuido } from '../domain/tipos.ts';
 
 /**
  * Migrações de save, aplicadas em cadeia da versão gravada até a atual.
@@ -9,17 +10,42 @@ import { VERSAO_SAVE, novoJogo, type GameState } from '../sim/GameState.ts';
  * saves gravados pela versão antiga passam a carregar errado.
  */
 
-type Migracao = (dados: Record<string, unknown>) => Record<string, unknown>;
+type Dados = Record<string, unknown>;
+type Migracao = (dados: Dados) => Dados;
 
 const MIGRACOES: Record<number, Migracao> = {
-  // Exemplo do formato, para quando a versão 2 existir:
-  // 1: (dados) => ({ ...dados, novoCampo: valorPadrao }),
+  /**
+   * v1 → v2: a Fase 2 separou coleção de time.
+   *
+   * Na v1, `time` era a lista dos campeões possuídos, com nível e estrelas
+   * embutidos. Agora a coleção guarda todo mundo e `time` é só a escalação, por
+   * id. Quem jogou a v1 mantém os cinco campeões com o progresso intacto.
+   */
+  1: (dados) => {
+    const timeAntigo = Array.isArray(dados['time']) ? (dados['time'] as CampeaoPossuido[]) : [];
+
+    const colecao: Record<string, CampeaoPossuido> = {};
+    for (const c of timeAntigo) {
+      if (c && typeof c.id === 'string') {
+        colecao[c.id] = { id: c.id, nivel: c.nivel ?? 1, estrelas: c.estrelas ?? 1 };
+      }
+    }
+
+    return {
+      ...dados,
+      colecao,
+      time: timeAntigo.map((c) => c.id),
+      fragmentos: {},
+      gacha: { desdeLendario: 0, desdeCartaDeEscolha: 0, cartasDeEscolha: 0 },
+      equipamento: equipamentoInicial(),
+    };
+  },
 };
 
 /** Campos obrigatórios. Um save sem eles não é save, é lixo. */
 const CAMPOS_ESSENCIAIS = ['versao', 'moedas', 'time', 'stageAtual', 'stageMaximo'] as const;
 
-function pareceUmSave(dados: unknown): dados is Record<string, unknown> {
+function pareceUmSave(dados: unknown): dados is Dados {
   if (typeof dados !== 'object' || dados === null) return false;
   return CAMPOS_ESSENCIAIS.every((campo) => campo in dados);
 }
@@ -38,5 +64,10 @@ export function migrar(dados: unknown, versaoGravada: number): Omit<GameState, '
   // estado padrão e sobrescrever garante que nenhum campo chegue indefinido.
   const padrao = novoJogo(0);
   const { batalha: _batalha, ...base } = padrao;
-  return { ...base, ...atual, versao: VERSAO_SAVE } as Omit<GameState, 'batalha'>;
+  return {
+    ...base,
+    ...atual,
+    estatisticas: { ...base.estatisticas, ...(atual['estatisticas'] as object) },
+    versao: VERSAO_SAVE,
+  } as Omit<GameState, 'batalha'>;
 }

@@ -1,7 +1,8 @@
-import { COMBATE } from './balance.ts';
-import { faccaoInimigaDoStage, type GameState } from './GameState.ts';
+import { COMBATE, RECOMPENSAS } from './balance.ts';
+import { faccaoInimigaDoStage, timeDoJogador, type GameState } from './GameState.ts';
 import { ehStageDeChefe, ouroPorMinuto } from '../systems/progression.ts';
 import { montarEsquadraoInimigo, montarTimeDoJogador } from '../systems/campeoes.ts';
+import { nivelDeRessonancia } from '../systems/ressonancia.ts';
 import { iniciarBatalha, passoDeBatalha, PASSO_MS } from '../systems/combate.ts';
 
 /**
@@ -40,7 +41,10 @@ function garantirBatalha(estado: GameState): void {
   const ehChefe = ehStageDeChefe(estado.stageAtual);
   estado.faccaoDoStage = faccaoInimigaDoStage(estado.stageAtual);
   estado.batalha = iniciarBatalha(
-    montarTimeDoJogador(estado.time),
+    montarTimeDoJogador(timeDoJogador(estado), {
+      nivelRessonancia: nivelDeRessonancia(estado.colecao),
+      equipamento: estado.equipamento,
+    }),
     montarEsquadraoInimigo(estado.stageAtual, estado.faccaoDoStage, ehChefe),
   );
 }
@@ -61,6 +65,7 @@ function avancarBatalha(estado: GameState, dtMs: number): void {
 
     if (batalha.resultado === 'vitoria') {
       estado.estatisticas.batalhasVencidas += 1;
+      if (ehStageDeChefe(estado.stageAtual)) estado.moedas.gema += RECOMPENSAS.gemasPorChefe;
       avancarProgresso(estado);
     } else {
       estado.estatisticas.batalhasPerdidas += 1;
@@ -81,5 +86,9 @@ function avancarProgresso(estado: GameState): void {
 
   estado.stageAtual += 1;
   estado.ondaAtual = 1;
-  estado.stageMaximo = Math.max(estado.stageMaximo, estado.stageAtual);
+
+  if (estado.stageAtual > estado.stageMaximo) {
+    estado.stageMaximo = estado.stageAtual;
+    estado.moedas.pergaminho += RECOMPENSAS.pergaminhoPorStageNovo;
+  }
 }
