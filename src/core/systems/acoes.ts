@@ -1,5 +1,5 @@
-import { CAMPEAO, GACHA } from '../sim/balance.ts';
-import { custoDoProximoNivel } from './campeoes.ts';
+import { GACHA } from '../sim/balance.ts';
+import { custoDoProximoNivel, nivelMaximo } from './campeoes.ts';
 import { CAMPEOES } from '../data/campeoes.ts';
 import { nivelDeRessonancia } from './ressonancia.ts';
 import type { GameState } from '../sim/GameState.ts';
@@ -29,7 +29,9 @@ export function subirNivel(estado: GameState, indice: number): ResultadoAcao {
   const id = estado.time[indice];
   const campeao = id === undefined ? undefined : estado.colecao[id];
   if (!campeao) return { ok: false, motivo: 'campeao_invalido' };
-  if (campeao.nivel >= CAMPEAO.nivelMaximoInicial) return { ok: false, motivo: 'nivel_maximo' };
+  if (campeao.nivel >= nivelMaximo(estado.stageMaximo)) {
+    return { ok: false, motivo: 'nivel_maximo' };
+  }
 
   const custo = custoDoProximoNivel(campeao.nivel);
   if (estado.moedas.ouro < custo) return { ok: false, motivo: 'ouro_insuficiente' };
@@ -92,7 +94,7 @@ export function subirTudoQuePuder(estado: GameState, limite = 500): number {
 
     for (let i = 0; i < estado.time.length; i++) {
       const campeao = estado.colecao[estado.time[i]!];
-      if (!campeao || campeao.nivel >= CAMPEAO.nivelMaximoInicial) continue;
+      if (!campeao || campeao.nivel >= nivelMaximo(estado.stageMaximo)) continue;
       const custo = custoDoProximoNivel(campeao.nivel);
       if (custo < menorCusto) {
         menorCusto = custo;

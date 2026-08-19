@@ -19,6 +19,11 @@ export function multiplicadorDeNivel(nivel: number): number {
   return CAMPEAO.crescimentoPorNivel ** (nivel - 1);
 }
 
+/** Teto de nível no momento, dado o progresso da campanha. */
+export function nivelMaximo(stageMaximo: number): number {
+  return CAMPEAO.nivelMaximoBase + CAMPEAO.nivelMaximoPorStage * Math.max(1, stageMaximo);
+}
+
 export function multiplicadorDeEstrelas(estrelas: number): number {
   return 1 + GACHA.bonusPorEstrela * (estrelas - 1);
 }

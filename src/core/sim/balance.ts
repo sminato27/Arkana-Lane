@@ -43,7 +43,19 @@ export const CAMPEAO = {
   crescimentoPorNivel: 1.06,
   /** Custo em Ouro do primeiro nível. */
   custoBaseNivel: 25,
-  nivelMaximoInicial: 200,
+
+  /**
+   * Teto de nível, amarrado ao progresso da campanha:
+   * `nivelMaximo = base + porStage × maiorStage`.
+   *
+   * Um teto fixo seria uma parede dura no meio do jogo — o jogador precisa de
+   * cerca de 2,25 níveis por stage, então um teto de 200 travaria lá pelo stage
+   * 89, sem aviso e sem saída. Amarrado ao stage ele nunca prende quem está
+   * avançando, e ainda impede o caso patológico de ficar horas num stage baixo
+   * acumulando nível para depois atravessar meia campanha de uma vez.
+   */
+  nivelMaximoBase: 20,
+  nivelMaximoPorStage: 3,
 } as const;
 
 export const INIMIGO = {

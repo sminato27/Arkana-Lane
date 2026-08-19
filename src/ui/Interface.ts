@@ -1,5 +1,5 @@
 import { formatarDuracao, formatarNumero } from '../core/economy/formato.ts';
-import { custoDoProximoNivel } from '../core/systems/campeoes.ts';
+import { custoDoProximoNivel, nivelMaximo } from '../core/systems/campeoes.ts';
 import { custoDaProximaEstrela, lerColecao, ESTRELAS_MAXIMAS } from '../core/systems/acoes.ts';
 import { progressoDoPity } from '../core/systems/gacha.ts';
 import {
@@ -283,27 +283,37 @@ export class Interface {
     const assinatura =
       time.map((c) => `${c.id}:${c.nivel}`).join(',') +
       '|' +
-      time.map((c) => (estado.moedas.ouro >= custoDoProximoNivel(c.nivel) ? 1 : 0)).join('');
+      time.map((c) => (estado.moedas.ouro >= custoDoProximoNivel(c.nivel) ? 1 : 0)).join('') +
+      '|' +
+      nivelMaximo(estado.stageMaximo);
 
     this.trocar(
       'timeBatalha',
       assinatura,
       () => {
-        const podeAlgum = time.some((c) => estado.moedas.ouro >= custoDoProximoNivel(c.nivel));
+        const teto = nivelMaximo(estado.stageMaximo);
+        const podeAlgum = time.some(
+          (c) => c.nivel < teto && estado.moedas.ouro >= custoDoProximoNivel(c.nivel),
+        );
         const linhas = time
           .map((possuido, i) => {
             const def = buscarCampeao(possuido.id);
             const custo = custoDoProximoNivel(possuido.nivel);
-            const pode = estado.moedas.ouro >= custo;
+            const noTeto = possuido.nivel >= teto;
+            const pode = !noTeto && estado.moedas.ouro >= custo;
             return `
               <div class="campeao">
                 <div class="marca" style="background:${CORES_FACCAO[def.faccao]}">${def.nome.charAt(0)}</div>
                 <div class="info">
-                  <div class="nome">${def.nome} <span class="fraco">nv ${possuido.nivel}</span></div>
-                  <div class="detalhe">${NOMES_PAPEL[def.papel]} &middot; ${NOMES_FACCAO[def.faccao]}</div>
+                  <div class="nome">${def.nome} <span class="fraco">nv ${possuido.nivel} / ${teto}</span></div>
+                  <div class="detalhe">${
+                    noTeto
+                      ? 'No teto — avance na campanha para subir mais'
+                      : `${NOMES_PAPEL[def.papel]} &middot; ${NOMES_FACCAO[def.faccao]}`
+                  }</div>
                 </div>
                 <button data-subir="${i}" ${pode ? '' : 'disabled'}>
-                  <span>Subir</span><span class="custo">${formatarNumero(custo)}</span>
+                  <span>Subir</span><span class="custo">${noTeto ? '—' : formatarNumero(custo)}</span>
                 </button>
               </div>`;
           })
@@ -485,7 +495,15 @@ export class Interface {
     const papel = this.papelAberto;
     const loadout = estado.equipamento[papel];
     const teto = nivelMaximoDeSlot(estado.stageMaximo);
-    const assinatura = `${papel}|${Math.floor(estado.moedas.ouro)}|${SLOTS.map((s) => loadout[s]).join(',')}|${teto}`;
+
+    // A assinatura NÃO pode conter o ouro corrente: ele muda a cada quadro, o
+    // painel seria reconstruído dez vezes por segundo, e um botão trocado entre
+    // o apertar e o soltar não chega a gerar clique. O que importa é só se cada
+    // botão cabe no bolso, e isso muda raramente.
+    const cabeNoBolso = SLOTS.map((s) =>
+      loadout[s] < teto && estado.moedas.ouro >= custoDoSlot(loadout[s]) ? 1 : 0,
+    ).join('');
+    const assinatura = `${papel}|${SLOTS.map((s) => loadout[s]).join(',')}|${teto}|${cabeNoBolso}`;
 
     this.trocar(
       'equipar',

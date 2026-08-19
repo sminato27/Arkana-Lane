@@ -58,6 +58,15 @@ body {
   overflow-y: auto;
 }
 
+/*
+ * Sem isto, um painel alto -- a coleção tem vinte cartas -- é espremido pelo
+ * flex até o conteúdo vazar por cima da barra de abas e engolir os cliques.
+ * Os filhos guardam a altura natural e quem rola é o painel.
+ */
+.painel > * {
+  flex-shrink: 0;
+}
+
 /* ---------- abas ---------- */
 .abas {
   display: flex;
