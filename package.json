@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm run test",
-    "check:navegador": "node scripts/checar-navegador.mjs"
+    "check:navegador": "node scripts/checar-navegador.mjs",
+    "arte": "node scripts/normalizar-arte.mjs"
   },
   "dependencies": {
     "break_infinity.js": "^2.0.0"
@@ -24,6 +25,7 @@
     "eslint": "^9.15.0",
     "jsdom": "^30.0.1",
     "playwright": "^1.62.1",
+    "sharp": "^0.35.3",
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.15.0",
     "vite": "^6.0.0",

@@ -62,3 +62,6 @@ pnpm-debug.log*
 tmp/
 
 tmp-prints/
+
+# Arte de origem: grande e regeravel. O que entra no jogo e o normalizado.
+arte-bruta/

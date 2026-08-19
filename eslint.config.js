@@ -70,6 +70,7 @@ export default tseslint.config(
         window: 'readonly',
         localStorage: 'readonly',
         getComputedStyle: 'readonly',
+        Buffer: 'readonly',
       },
     },
     rules: { 'no-console': 'off' },
