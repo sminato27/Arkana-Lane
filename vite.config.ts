@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import { fileURLToPath, URL } from 'node:url';
 
 export default defineConfig({
@@ -10,8 +10,8 @@ export default defineConfig({
   },
   build: {
     target: 'es2022',
-    // O WebView do Android nao entende data-URI grandes tao bem quanto arquivo;
-    // manter assets como arquivo evita surpresa no empacotamento com Capacitor.
+    // O WebView do Android lida melhor com asset em arquivo do que com data-URI
+    // grande. Manter tudo como arquivo evita surpresa no empacotamento.
     assetsInlineLimit: 0,
   },
   test: {
