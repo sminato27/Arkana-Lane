@@ -3,66 +3,67 @@
 Idle RPG de coleção de campeões, com clima de MOBA e propriedade intelectual
 original. Web primeiro, empacotado como APK para a Google Play Store depois.
 
-O design completo está no GDD — combate, curvas de progressão, economia, gacha,
-monetização e o plano de publicação.
+Você monta um time de cinco campeões, eles lutam sozinhos, e você decide em quem
+investir. Quatro facções num ciclo fechado de counter, cinco papéis que ecoam as
+posições de um MOBA, e uma campanha que nunca deixa dúvida sobre qual é a
+próxima jogada.
 
-## Comandos
+## Estado atual
+
+**Fase 1 concluída — dá para abrir e jogar.**
+
+| Fase | Entrega | Estado |
+|---|---|---|
+| 0 | Ferramental, fronteira do núcleo, curvas | ✅ |
+| 1 | Combate 5×5, campanha, chefes, ganho AFK, níveis, save, interface | ✅ |
+| 2 | Gacha, estrelas, equipamento por classe, Ressonância | pendente |
+| 3 | Talentos, Reconvocação, relíquias, Torre, Masmorra | pendente |
+| 4 | Diárias, login de 7 dias, conquistas | pendente |
+| 5 | Capacitor, AdMob, compras, push, arte real | pendente |
+| 6 | Teste fechado, verificação, publicação | pendente |
+
+127 testes passando.
+
+## Começando
+
+```bash
+npm install
+npm run dev
+```
 
 | Comando | O que faz |
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento |
-| `npm test` | Suíte de testes (Vitest) |
+| `npm test` | Suíte completa |
 | `npm run test:watch` | Testes em modo observador |
 | `npm run typecheck` | TypeScript estrito, sem emitir |
 | `npm run lint` | ESLint, incluindo a fronteira do núcleo |
 | `npm run check` | Typecheck, lint e testes em sequência |
 | `npm run build` | Build de produção |
 
-## Arquitetura
+## Documentação
 
-A decisão que carrega o projeto inteiro: **`src/core` não importa nada de
-render, de DOM ou de plataforma.** Ela é a simulação pura, roda no Node sob o
-Vitest, e o cálculo offline usa exatamente o mesmo código do online.
+- **[docs/ARQUITETURA.md](docs/ARQUITETURA.md)** — como o código é organizado e
+  por quê: a fronteira do núcleo, determinismo, persistência, defesa contra
+  relógio adulterado.
+- **[docs/BALANCEAMENTO.md](docs/BALANCEAMENTO.md)** — as curvas, os números
+  medidos, o que a simulação encontrou e como retunar.
 
-Isso não é preferência de estilo. O bug mais comum do gênero é a progressão
-online e a offline divergirem, e essa fronteira é o que torna a divergência
-impossível por construção.
+O Game Design Document completo cobre o desenho inteiro do jogo, incluindo as
+fases que ainda não existem.
 
-```
-src/
-  core/        simulação pura — TypeScript e nada mais
-    domain/    tipos
-    data/      conteúdo como dado (campeões, stages, equipamento)
-    systems/   funções puras de combate, renda, progressão, prestígio, gacha
-    sim/       estado, tick determinístico, PRNG semeado, balance.ts
-    economy/   números grandes e formatação
-    save/      schema versionado e migrações
-  app/         orquestração e serviços de plataforma atrás de interface
-  render/      cenas Pixi — leem o estado, emitem intenções
-  ui/          interface em DOM
-tests/         golden master, testes de curva, migrações
-```
+## A ideia central do código
 
-### A fronteira é aplicada pelo lint
+`src/core` não importa nada de render, de DOM ou de plataforma. É a simulação
+pura, roda no Node, e o cálculo offline usa exatamente o mesmo código do jogo em
+execução.
 
-Dentro de `src/core/**`, o ESLint recusa:
+O efeito colateral mais útil disso é que **30 dias de jogo cabem em
+milissegundos**. O balanceamento deste projeto não foi escolhido no papel: foi
+medido rodando o jogo inteiro sem render, e a simulação encontrou três problemas
+reais que a leitura do design sozinha não pegaria.
 
-- imports de `pixi.js`, `@capacitor/*` e das camadas `app`, `render` e `ui`;
-- os globais `window`, `document`, `navigator` e `localStorage`;
-- `Math.random` — a simulação precisa ser determinística, então use o PRNG
-  semeado de `core/sim/rng.ts`;
-- `Date.now` — o tempo entra pelo serviço `Clock`, que é também onde mora a
-  defesa contra relógio adulterado.
-
-Cada uma dessas regras carrega a explicação na própria mensagem de erro.
-
-### Balanceamento
-
-Toda constante de tuning vive em `src/core/sim/balance.ts`. Um diff nesse
-arquivo é o registro completo de uma mudança de balanceamento, e os testes em
-`tests/balance/` afirmam as propriedades que não podem quebrar — a mais
-importante delas sendo que o inimigo cresce mais rápido que a produção, já que
-a diferença entre os dois expoentes é o que gera o ritmo do jogo.
+A fronteira é aplicada pelo ESLint, não pela revisão de código.
 
 ## Licença
 
