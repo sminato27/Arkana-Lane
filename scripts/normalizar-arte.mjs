@@ -49,6 +49,50 @@ function corDeFundo(dados, largura, altura, canais) {
 const distancia = (a, b) =>
   Math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2);
 
+/** Largura mínima de um vão vazio para contar como separação entre figuras. */
+const VAO_MINIMO = 12;
+
+/**
+ * Divide a imagem em figuras usando colunas totalmente vazias como separador.
+ *
+ * Folha de rotação é sempre horizontal, então isso basta e é muito mais simples
+ * que detectar componentes conexos.
+ */
+function separarFiguras(opaco, largura, minX, maxX) {
+  const colunaTemPixel = [];
+  for (let x = minX; x <= maxX; x++) {
+    let achou = false;
+    for (let y = 0; y < opaco.length / (largura * 4); y++) {
+      if (opaco[(y * largura + x) * 4 + 3] !== 0) {
+        achou = true;
+        break;
+      }
+    }
+    colunaTemPixel.push(achou);
+  }
+
+  const figuras = [];
+  let inicio = null;
+  let vazias = 0;
+
+  for (let i = 0; i < colunaTemPixel.length; i++) {
+    if (colunaTemPixel[i]) {
+      if (inicio === null) inicio = i;
+      vazias = 0;
+    } else if (inicio !== null) {
+      vazias += 1;
+      if (vazias >= VAO_MINIMO) {
+        figuras.push({ de: minX + inicio, ate: minX + i - vazias });
+        inicio = null;
+        vazias = 0;
+      }
+    }
+  }
+  if (inicio !== null) figuras.push({ de: minX + inicio, ate: maxX });
+
+  return figuras.length > 0 ? figuras : [{ de: minX, ate: maxX }];
+}
+
 async function normalizar(entrada, saida) {
   // As dimensões vêm do buffer, não de `metadata()`: metadata descreve o
   // arquivo de origem, e `ensureAlpha` muda a contagem de canais depois disso.
@@ -91,6 +135,34 @@ async function normalizar(entrada, saida) {
   }
 
   if (maxX < 0) throw new Error(`Nada sobrou depois de recortar o fundo: ${entrada}`);
+
+  // Geradores insistem em devolver folha de rotação com várias vistas, mesmo
+  // quando o prompt pede uma só. Em vez de brigar com o prompt, separamos aqui:
+  // colunas inteiramente vazias dividem a imagem em figuras, e `--figura N`
+  // escolhe qual usar, contando da esquerda para a direita a partir de 1.
+  const figuras = separarFiguras(opaco, width, minX, maxX);
+  if (figuras.length > 1) {
+    console.log(`   ${figuras.length} figuras detectadas; usando a ${figuraEscolhida}ª`);
+  }
+  const faixa = figuras[Math.min(figuraEscolhida, figuras.length) - 1] ?? { de: minX, ate: maxX };
+
+  // Recalcula a altura só dentro da figura escolhida.
+  let topo = height;
+  let base = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = faixa.de; x <= faixa.ate; x++) {
+      if (opaco[(y * width + x) * 4 + 3] !== 0) {
+        if (y < topo) topo = y;
+        if (y > base) base = y;
+        break;
+      }
+    }
+  }
+
+  minX = faixa.de;
+  maxX = faixa.ate;
+  minY = topo;
+  maxY = base;
 
   const larguraCorte = maxX - minX + 1;
   const alturaCorte = maxY - minY + 1;
@@ -145,9 +217,12 @@ async function normalizar(entrada, saida) {
   return { cores: usadas.size, largura: larguraFinal, altura: alturaAlvo };
 }
 
-const [entrada, saida] = process.argv.slice(2);
+const argumentos = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const opcaoFigura = process.argv.find((a) => a.startsWith('--figura='));
+const figuraEscolhida = opcaoFigura ? Number(opcaoFigura.split('=')[1]) : 1;
+const [entrada, saida] = argumentos;
 if (!entrada || !saida) {
-  console.error('Uso: node scripts/normalizar-arte.mjs <entrada> <saida>');
+  console.error('Uso: node scripts/normalizar-arte.mjs <entrada> <saida> [--figura=N]');
   process.exit(1);
 }
 

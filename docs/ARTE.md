@@ -52,13 +52,41 @@ Poucas cores por facção é o que produz identidade. Muitas produzem ruído.
 | Tela | 96×96, fundo transparente | Uma medida para todo campeão, inimigo e chefe |
 | Ocupação | ~78 de largura por ~88 de altura | Sobra para o contorno não encostar na borda |
 | Base | Pés na linha y=90 | Todos pisam no mesmo chão quando enfileirados |
-| Pose | Perfil olhando para a **direita**, tronco girado ~20° para o observador | Espelhar dá o lado inimigo; o giro deixa o rosto legível |
+| Pose | **Três quartos**, corpo angulado para a **direita**, rosto visível | Espelhar dá o lado inimigo. Ver a nota abaixo |
 | Contorno | 1px de `#0B0D14`, silhueta fechada | Separa o campeão do fundo da arena |
 | Luz | **De cima**, levemente à frente | Luz lateral quebraria ao espelhar para o lado inimigo |
 | Sombreado | No máximo 3 tons por material | Sombra, base, brilho. Mais que isso vira borrão |
 | Proporção | Cabeça ≈ 1/4,5 do corpo | Heroico com leitura de longe, sem virar chibi |
 | Proibido | Suavização, gradiente, desfoque, textura fotográfica | São os quatro sinais de "alta resolução reduzida" |
 | Proibido | Texto, assinatura, moldura, cenário, sombra no chão | O código desenha a sombra e o fundo |
+
+### Por que três quartos, e não perfil
+
+A primeira versão deste guia pedia perfil estrito. O teste mostrou que o gerador
+não entrega perfil — devolve vista frontal, sempre. E, olhando o resultado, os
+três quartos ficaram melhores: mostram o rosto, o que importa num jogo em que
+colecionar campeão é o centro, e ainda lêem como os dois lados se encarando
+quando o lado inimigo é espelhado.
+
+Regra prática decorrente: **o campeão nunca aponta a arma para fora da tela.**
+Arma, olhar e peso vão para a direita, porque é para lá que fica o inimigo.
+
+## Inspiração: arquétipo, não desenho
+
+Cada campeão nasce de um arquétipo de MOBA reconhecível — o hoplita solar, o
+assassino encapuzado, o colosso de ossos, o atirador com rifle magitek. É isso
+que faz o elenco parecer um MOBA em vez de um RPG genérico, e é a diferença
+entre a arte funcionar e não funcionar.
+
+O arquétipo é o alvo; a assinatura visual de um personagem existente não é.
+Hoplita grego, necromante e caçadora de arco são iconografia com séculos ou
+milênios de uso livre. Copiar o esquema de cores exato, o formato de elmo exato
+ou o emblema de um personagem de outra empresa é outra coisa — e, além do risco
+para um jogo que vai à loja, não acrescenta nada ao que se quer aqui.
+
+Na prática: descreva **função, cultura e silhueta**. "Hoplita de uma ordem solar,
+lança e escudo alto, elmo com crista" produz exatamente a energia desejada sem
+copiar ninguém.
 
 ### Silhueta é o teste
 
