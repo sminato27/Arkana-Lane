@@ -49,7 +49,7 @@ describe('recuperacao de save corrompido', () => {
     await rotativo.gravar(serializar(bom));
     await rotativo.gravar('{"v":1,"checksum":"deadbeef","dad');
 
-    const jogo = await Jogo.carregar({ storage, clock: new FakeClock(2000) });
+    const jogo = await Jogo.carregar({ storage, clock: new FakeClock(2000), aoAtualizar: () => {} });
     expect(jogo.estadoAtual().stageMaximo).toBe(42);
   });
 
@@ -59,7 +59,7 @@ describe('recuperacao de save corrompido', () => {
     await rotativo.gravar('lixo um');
     await rotativo.gravar('lixo dois');
 
-    const jogo = await Jogo.carregar({ storage, clock: new FakeClock(2000) });
+    const jogo = await Jogo.carregar({ storage, clock: new FakeClock(2000), aoAtualizar: () => {} });
     expect(jogo.estadoAtual().stageMaximo).toBe(1);
   });
 });
@@ -69,26 +69,26 @@ describe('ciclo de vida do jogo', () => {
     const storage = new MemoryStorage();
     const relogio = new FakeClock(1_000_000);
 
-    const jogo = await Jogo.carregar({ storage, clock: relogio });
+    const jogo = await Jogo.carregar({ storage, clock: relogio, aoAtualizar: () => {} });
     const estado = jogo.estadoAtual();
     for (let t = 0; t < 5 * 60 * 1000; t += 100) tick(estado, 100);
     const stage = estado.stageMaximo;
     await jogo.salvar();
 
-    const recarregado = await Jogo.carregar({ storage, clock: relogio });
+    const recarregado = await Jogo.carregar({ storage, clock: relogio, aoAtualizar: () => {} });
     expect(recarregado.estadoAtual().stageMaximo).toBe(stage);
     expect(stage).toBeGreaterThan(1);
   });
 
   it('recomecar apaga o save e volta ao inicio', async () => {
     const storage = new MemoryStorage();
-    const jogo = await Jogo.carregar({ storage, clock: new FakeClock(1000) });
+    const jogo = await Jogo.carregar({ storage, clock: new FakeClock(1000), aoAtualizar: () => {} });
     jogo.estadoAtual().stageMaximo = 50;
     await jogo.salvar();
     await jogo.recomecar();
 
     expect(jogo.estadoAtual().stageMaximo).toBe(1);
-    const outro = await Jogo.carregar({ storage, clock: new FakeClock(1000) });
+    const outro = await Jogo.carregar({ storage, clock: new FakeClock(1000), aoAtualizar: () => {} });
     expect(outro.estadoAtual().stageMaximo).toBe(1);
   });
 });
@@ -98,7 +98,7 @@ describe('retorno do offline', () => {
     const storage = new MemoryStorage();
     const relogio = new FakeClock(1_000_000);
 
-    const jogo = await Jogo.carregar({ storage, clock: relogio });
+    const jogo = await Jogo.carregar({ storage, clock: relogio, aoAtualizar: () => {} });
     jogo.estadoAtual().stageMaximo = 20;
     const antes = jogo.estadoAtual().moedas.ouro;
 
@@ -113,7 +113,7 @@ describe('retorno do offline', () => {
   it('respeita o teto de doze horas', async () => {
     const storage = new MemoryStorage();
     const relogio = new FakeClock(1_000_000);
-    const jogo = await Jogo.carregar({ storage, clock: relogio });
+    const jogo = await Jogo.carregar({ storage, clock: relogio, aoAtualizar: () => {} });
 
     relogio.avancar(40 * HORA);
     expect(jogo.processarRetorno().msCreditados).toBe(12 * HORA);
@@ -122,7 +122,7 @@ describe('retorno do offline', () => {
   it('voltar o relogio nao paga nada e fica marcado como suspeito', async () => {
     const storage = new MemoryStorage();
     const relogio = new FakeClock(10 * HORA);
-    const jogo = await Jogo.carregar({ storage, clock: relogio });
+    const jogo = await Jogo.carregar({ storage, clock: relogio, aoAtualizar: () => {} });
     jogo.estadoAtual().stageMaximo = 30;
 
     relogio.definir(2 * HORA);
@@ -135,7 +135,7 @@ describe('retorno do offline', () => {
   it('a campanha nao avanca sozinha enquanto o jogo esta fechado', async () => {
     const storage = new MemoryStorage();
     const relogio = new FakeClock(1_000_000);
-    const jogo = await Jogo.carregar({ storage, clock: relogio });
+    const jogo = await Jogo.carregar({ storage, clock: relogio, aoAtualizar: () => {} });
     const stageAntes = jogo.estadoAtual().stageMaximo;
 
     relogio.avancar(12 * HORA);

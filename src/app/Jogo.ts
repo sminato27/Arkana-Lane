@@ -14,7 +14,14 @@ const PASSO_MAXIMO_MS = 2000;
 export interface OpcoesDoJogo {
   storage: Storage;
   clock?: Clock;
-  aoAtualizar?: (estado: GameState) => void;
+  /**
+   * Chamado a cada passo da simulação.
+   *
+   * Obrigatório de propósito. Quando era opcional, esquecer de ligá-lo deixava
+   * o jogo rodando corretamente e a tela congelada — o pior tipo de falha,
+   * porque nada quebra e nada avisa. Agora o TypeScript recusa.
+   */
+  aoAtualizar: (estado: GameState) => void;
   aoRetornar?: (relatorio: RelatorioDeRetorno) => void;
 }
 
@@ -67,7 +74,7 @@ export class Jogo {
   processarRetorno(): RelatorioDeRetorno {
     const relatorio = retornarDoOffline(this.estado, this.clock.agora());
     this.opcoes.aoRetornar?.(relatorio);
-    this.opcoes.aoAtualizar?.(this.estado);
+    this.opcoes.aoAtualizar(this.estado);
     return relatorio;
   }
 
@@ -100,7 +107,7 @@ export class Jogo {
       void this.salvar();
     }
 
-    this.opcoes.aoAtualizar?.(this.estado);
+    this.opcoes.aoAtualizar(this.estado);
   }
 
   async salvar(): Promise<void> {
@@ -112,6 +119,6 @@ export class Jogo {
     this.parar();
     await this.saves.limpar();
     this.estado = novoJogo(this.clock.agora());
-    this.opcoes.aoAtualizar?.(this.estado);
+    this.opcoes.aoAtualizar(this.estado);
   }
 }

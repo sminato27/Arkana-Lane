@@ -7,18 +7,28 @@ import { subirNivel, subirTudoQuePuder } from './core/systems/acoes.ts';
 const raiz = document.querySelector<HTMLDivElement>('#app');
 if (!raiz) throw new Error('Elemento #app não encontrado no documento.');
 
-const jogo = await Jogo.carregar({ storage: new LocalStorage() });
+// A interface nasce antes do jogo, porque o jogo precisa avisá-la a cada passo,
+// e a interface precisa consultar o jogo quando o jogador clica. Este suporte
+// quebra o laço: os cliques só acontecem depois que o jogo já foi carregado.
+const suporte: { jogo: Jogo | null } = { jogo: null };
+const estadoAgora = () => suporte.jogo!.estadoAtual();
 
 const ui = new Interface(raiz, {
   aoSubirNivel: (indice) => {
-    subirNivel(jogo.estadoAtual(), indice);
-    ui.atualizar(jogo.estadoAtual());
+    subirNivel(estadoAgora(), indice);
+    ui.atualizar(estadoAgora());
   },
   aoSubirTudo: () => {
-    subirTudoQuePuder(jogo.estadoAtual());
-    ui.atualizar(jogo.estadoAtual());
+    subirTudoQuePuder(estadoAgora());
+    ui.atualizar(estadoAgora());
   },
 });
+
+const jogo = await Jogo.carregar({
+  storage: new LocalStorage(),
+  aoAtualizar: (estado) => ui.atualizar(estado),
+});
+suporte.jogo = jogo;
 
 ui.atualizar(jogo.estadoAtual());
 ui.mostrarRetorno(jogo.processarRetorno(), () => ui.atualizar(jogo.estadoAtual()));
