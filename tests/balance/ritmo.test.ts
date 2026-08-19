@@ -3,6 +3,8 @@ import { novoJogo, timeDoJogador, type GameState } from '../../src/core/sim/Game
 import { tick } from '../../src/core/sim/tick.ts';
 import { subirTudoQuePuder } from '../../src/core/systems/acoes.ts';
 import { PRESTIGIO } from '../../src/core/sim/balance.ts';
+import { subirLoadoutQuePuder } from '../../src/core/systems/equipamento.ts';
+import { PAPEIS } from '../../src/core/domain/tipos.ts';
 
 const SEGUNDO = 1000;
 const MINUTO = 60 * SEGUNDO;
@@ -110,6 +112,48 @@ describe('a parede existe e nao e um muro', () => {
     const maximo = estado.stageMaximo;
     jogar(estado, 5 * MINUTO);
     expect(estado.stageMaximo).toBeGreaterThanOrEqual(maximo);
+  });
+});
+
+describe('equipamento contra niveis', () => {
+  /**
+   * O equipamento é um sorvedouro de Ouro que compete com os níveis. Se render
+   * muito mais, subir campeão vira decisão errada e o sistema de níveis morre;
+   * se render muito menos, o equipamento é armadilha e o jogador que investiu
+   * nele fica para trás sem entender por quê. Nenhum dos dois pode dominar.
+   */
+  function jogarComEquipamento(duracaoMs: number): GameState {
+    const estado = novoJogo(0);
+    const passo = 100;
+    let desdeCompra = 0;
+    let alternar = false;
+
+    for (let t = 0; t < duracaoMs; t += passo) {
+      tick(estado, passo);
+      desdeCompra += passo;
+      if (desdeCompra >= 5 * SEGUNDO) {
+        // Metade do ouro em níveis, metade em equipamento.
+        if (alternar) for (const papel of PAPEIS) subirLoadoutQuePuder(estado, papel, 3);
+        else subirTudoQuePuder(estado);
+        alternar = !alternar;
+        desdeCompra = 0;
+      }
+    }
+    return estado;
+  }
+
+  it('nenhuma das duas estrategias domina a outra', () => {
+    const soNiveis = jogar(novoJogo(0), 30 * MINUTO).stageMaximo;
+    const misto = jogarComEquipamento(30 * MINUTO).stageMaximo;
+
+    // Nenhuma pode ser mais que o dobro da outra em meia hora de jogo.
+    expect(misto).toBeGreaterThan(soNiveis / 2);
+    expect(misto).toBeLessThan(soNiveis * 2);
+  });
+
+  it('investir em equipamento nao trava a progressao', () => {
+    const estado = jogarComEquipamento(30 * MINUTO);
+    expect(estado.stageMaximo).toBeGreaterThanOrEqual(10);
   });
 });
 

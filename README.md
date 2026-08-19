@@ -10,19 +10,19 @@ próxima jogada.
 
 ## Estado atual
 
-**Fase 1 concluída — dá para abrir e jogar.**
+**Fase 2 concluída — o jogo tem coleção.**
 
 | Fase | Entrega | Estado |
 |---|---|---|
 | 0 | Ferramental, fronteira do núcleo, curvas | ✅ |
 | 1 | Combate 5×5, campanha, chefes, ganho AFK, níveis, save, interface | ✅ |
-| 2 | Gacha, estrelas, equipamento por classe, Ressonância | pendente |
+| 2 | Gacha, estrelas, equipamento por classe, Ressonância | ✅ |
 | 3 | Talentos, Reconvocação, relíquias, Torre, Masmorra | pendente |
 | 4 | Diárias, login de 7 dias, conquistas | pendente |
 | 5 | Capacitor, AdMob, compras, push, arte real | pendente |
 | 6 | Teste fechado, verificação, publicação | pendente |
 
-127 testes passando.
+226 testes passando.
 
 ## Começando
 

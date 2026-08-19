@@ -111,12 +111,53 @@ Os testes de ritmo usam bandas largas de propósito. O simulador joga de forma
 razoável, não ótima, e apertar demais a banda transforma qualquer ajuste
 saudável em teste vermelho.
 
+## Gacha
+
+Taxas por invocação individual: Comum 55%, Raro 33%, Épico 10%, **Lendário 2%**.
+
+Duas garantias, e as duas ficam visíveis na tela — pity escondido não retém
+ninguém, o jogador precisa ver o progresso rumo à garantia:
+
+- **Pity duro:** Lendário garantido no pull 60. O contador zera ao sair um.
+- **Pity de escolha:** uma Carta de Escolha a cada 100 pulls. Esse contador
+  **não** zera quando sai Lendário — é o alvo de longo prazo de quem tem azar.
+
+Invocação de dez garante ao menos um Épico. Repetido vira Fragmento do próprio
+campeão (Comum 1, Raro 3, Épico 10, Lendário 30), e 300 fragmentos levam de 1★ a
+5★ na escada 20 / 40 / 80 / 160.
+
+Um teste roda 10.000 invocações e confere que a distribuição converge para as
+taxas publicadas; outro confere que nenhuma semente produz mais de 60 pulls
+secos.
+
+## Equipamento
+
+Cinco loadouts de seis slots, um por papel. Sem inventário e sem peça solta.
+
+- Custo do slot: `60 × 1.09^nível`, pago em Ouro.
+- Cada nível dá **+2%** de ATK e HP para todo campeão do papel.
+- Bônus de conjunto: **+5%** a cada dez níveis **do slot mais fraco** — é o que
+  recompensa subir tudo por igual em vez de despejar num slot só.
+- O nível de cada slot é limitado pelo **maior stage alcançado**. Sem esse teto,
+  o jogador despejaria todo o ouro em equipamento e pularia a campanha.
+
+Como equipamento e níveis disputam o mesmo Ouro, um teste de ritmo compara as
+duas estratégias e afirma que nenhuma passa do dobro da outra em meia hora. Se
+uma dominasse, o outro sistema morreria; se rendesse pouco demais, seria
+armadilha.
+
+## Faucet provisório
+
+`RECOMPENSAS` dá 1 Pergaminho por stage novo e 25 Gemas por chefe derrotado.
+É generoso de propósito, para que o gacha possa ser exercitado agora. As missões
+diárias e o calendário de login chegam na Fase 4 e assumem esse papel — e é
+nesse momento que esses números precisam cair para o alvo do GDD, que é de 3 a 5
+Pergaminhos por dia.
+
 ## Ainda não implementado
 
-Estes números já estão em `balance.ts` mas nenhum código os consome — entram nas
-próximas fases:
+Estes números já estão em `balance.ts` mas nenhum código os consome:
 
-- `GACHA` — taxas, pity de 60 e 100, custos de estrela (Fase 2)
 - `TORRE` — crescimento por andar (Fase 3)
 - `PRESTIGIO.fator` e `.expoente` — a Reconvocação em si (Fase 3)
 - `OFFLINE.taxaMaximaPorUpgrade` — a escada de 60% a 85% em Ouro (Fase 3)
