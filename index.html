@@ -25,12 +25,14 @@
         user-select: none;
         -webkit-tap-highlight-color: transparent;
       }
+      /*
+       * O layout do jogo vive em src/ui/estilo.css. Aqui fica só o mínimo para
+       * a tela não piscar branca antes do CSS carregar — qualquer regra de
+       * layout aqui competiria com a folha real e venceria nas propriedades que
+       * ela não declara, que foi como o texto dos cards acabou centralizado.
+       */
       #app {
         height: 100%;
-        display: grid;
-        place-items: center;
-        text-align: center;
-        padding: 24px;
       }
     </style>
   </head>

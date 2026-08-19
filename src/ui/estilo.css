@@ -44,7 +44,12 @@ body {
   max-width: 520px;
   margin: 0 auto;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  /*
+   * `minmax(0, 1fr)` e não `1fr`: uma linha `1fr` tem mínimo automático igual ao
+   * conteúdo, então um painel alto empurra a linha e vaza por cima da barra de
+   * abas. Com o mínimo em zero, a linha manda e o painel rola dentro dela.
+   */
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 8px;
   padding: 10px;
   min-height: 0;
@@ -54,6 +59,12 @@ body {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /*
+   * A altura explícita fecha a questão: sem ela o elemento é dimensionado pelo
+   * conteúdo mesmo dentro de uma linha de grid já resolvida, e aí `overflow-y`
+   * não tem o que rolar.
+   */
+  height: 100%;
   min-height: 0;
   overflow-y: auto;
 }

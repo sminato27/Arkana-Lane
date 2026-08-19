@@ -58,6 +58,24 @@ export default tseslint.config(
   },
 
   {
+    // Os scripts de inspeção rodam no Node e avaliam código dentro do
+    // navegador, então enxergam os dois conjuntos de globais.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        process: 'readonly',
+        console: 'readonly',
+        fetch: 'readonly',
+        document: 'readonly',
+        window: 'readonly',
+        localStorage: 'readonly',
+        getComputedStyle: 'readonly',
+      },
+    },
+    rules: { 'no-console': 'off' },
+  },
+
+  {
     files: ['src/core/**/*.ts'],
     rules: {
       'no-restricted-imports': ['error', NUCLEO_PROIBIDO],
