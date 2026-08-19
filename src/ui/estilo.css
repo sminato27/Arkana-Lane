@@ -1,0 +1,371 @@
+:root {
+  --fundo: #0b0d14;
+  --painel: #151a27;
+  --painel-alto: #1d2436;
+  --linha: #2a3348;
+  --texto: #e8ebf2;
+  --texto-fraco: #8c95ad;
+  --ouro: #d8a441;
+  --arcano: #4fc9d6;
+  --perigo: #d9534f;
+  --vida: #4caf6d;
+  --energia: #c77dff;
+
+  --aurora: #d9a441;
+  --abismo: #9b6fd6;
+  --verdejo: #4fa96e;
+  --forja: #d4703f;
+
+  --fonte: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--fonte);
+  font-size: 14px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  height: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 8px;
+  padding: 10px;
+}
+
+/* ---------- barra de moedas ---------- */
+.moedas {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.moeda {
+  flex: 1;
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.moeda .valor {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ouro);
+  font-variant-numeric: tabular-nums;
+}
+
+.moeda .rotulo {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--texto-fraco);
+}
+
+/* ---------- cabeçalho do stage ---------- */
+.stage {
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.stage .titulo {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.stage .sub {
+  font-size: 11px;
+  color: var(--texto-fraco);
+}
+
+.selo {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+}
+
+.selo.chefe {
+  color: var(--perigo);
+}
+.selo.faccao-aurora {
+  color: var(--aurora);
+}
+.selo.faccao-abismo {
+  color: var(--abismo);
+}
+.selo.faccao-verdejo {
+  color: var(--verdejo);
+}
+.selo.faccao-forja {
+  color: var(--forja);
+}
+
+/* ---------- arena ---------- */
+.arena {
+  background: linear-gradient(180deg, #121826 0%, #0d1119 100%);
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  padding: 12px;
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  gap: 8px;
+  min-height: 0;
+}
+
+.lado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-content: center;
+  justify-content: center;
+}
+
+.lado.inimigo {
+  align-items: flex-start;
+}
+
+.divisor {
+  height: 1px;
+  background: var(--linha);
+  position: relative;
+}
+
+.divisor span {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  transform: translateX(-50%);
+  background: var(--fundo);
+  padding: 0 8px;
+  font-size: 10px;
+  color: var(--texto-fraco);
+  letter-spacing: 0.15em;
+}
+
+.unidade {
+  width: 84px;
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: 5px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: opacity 0.2s;
+}
+
+.unidade.morto {
+  opacity: 0.25;
+}
+
+.unidade .nome {
+  font-size: 9px;
+  color: var(--texto-fraco);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.unidade .marca {
+  height: 26px;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0b0d14;
+}
+
+.barra {
+  height: 4px;
+  background: #0a0d14;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.barra > i {
+  display: block;
+  height: 100%;
+  background: var(--vida);
+  transition: width 0.12s linear;
+}
+
+.barra.energia > i {
+  background: var(--energia);
+}
+
+.unidade.pronto {
+  border-color: var(--energia);
+}
+
+/* ---------- painel de campeões ---------- */
+.campeoes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+
+.campeao {
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.campeao .marca {
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: #0b0d14;
+}
+
+.campeao .info .nome {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.campeao .info .detalhe {
+  font-size: 10px;
+  color: var(--texto-fraco);
+}
+
+button {
+  font-family: var(--fonte);
+  font-size: 11px;
+  color: var(--texto);
+  background: var(--painel-alto);
+  border: 1px solid var(--linha);
+  border-radius: 5px;
+  padding: 7px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 74px;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--arcano);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--arcano);
+  outline-offset: 2px;
+}
+
+button .custo {
+  font-size: 10px;
+  color: var(--ouro);
+  font-variant-numeric: tabular-nums;
+}
+
+button.primario {
+  background: var(--arcano);
+  color: #071016;
+  border-color: var(--arcano);
+  font-weight: 700;
+}
+
+button.primario .custo {
+  color: #071016;
+}
+
+.acoes {
+  display: flex;
+  gap: 6px;
+}
+
+.acoes button {
+  flex: 1;
+}
+
+/* ---------- aviso de retorno ---------- */
+.retorno {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 8, 13, 0.86);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  z-index: 10;
+}
+
+.retorno .cartao {
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  padding: 22px;
+  max-width: 320px;
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.retorno h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.retorno .ganho {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ouro);
+  font-variant-numeric: tabular-nums;
+}
+
+.retorno p {
+  margin: 0;
+  font-size: 11px;
+  color: var(--texto-fraco);
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
