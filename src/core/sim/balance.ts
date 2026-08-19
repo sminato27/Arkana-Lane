@@ -24,7 +24,7 @@ export const CURVA = {
   stageDesaceleracao: 100,
 
   /** Ouro por minuto no stage 1. */
-  ouroBase: 12,
+  ouroBase: 130,
   /**
    * Crescimento da producao por stage. Fica ABAIXO do crescimento do inimigo de
    * proposito: a diferenca entre os dois expoentes e o que gera a parede.
@@ -32,14 +32,48 @@ export const CURVA = {
   crescimentoOuro: 1.13,
 
   /** Crescimento do custo de cada nivel de campeao. */
-  crescimentoCustoNivel: 1.11,
+  crescimentoCustoNivel: 1.07,
+} as const;
+
+export const CAMPEAO = {
+  /**
+   * Ganho de atributos por nível. Precisa ser exponencial: o inimigo cresce a
+   * 1.14 por stage, então progressão linear jamais alcançaria.
+   */
+  crescimentoPorNivel: 1.06,
+  /** Custo em Ouro do primeiro nível. */
+  custoBaseNivel: 25,
+  nivelMaximoInicial: 200,
+} as const;
+
+export const INIMIGO = {
+  /** Conversão do poder do stage em HP total do esquadrão inimigo. */
+  hpPorPoder: 40,
+  /** Conversão do poder do stage em dano por segundo do esquadrão inimigo. */
+  dpsPorPoder: 0.75,
+  /** Quantidade de inimigos num esquadrão. */
+  tamanhoEsquadrao: 5,
 } as const;
 
 export const COMBATE = {
   /** Duracao maxima de uma batalha. Estourou, e derrota -- e o teste de dano. */
   duracaoMaximaMs: 60_000,
-  /** Multiplicador de poder de um chefe sobre o stage normal. */
-  multiplicadorChefe: 3,
+  /**
+   * Um chefe é unidade única, e isso já o torna bem mais duro do que o
+   * multiplicador sugere: contra um esquadrão de cinco, cada morte derruba um
+   * quinto do dano recebido, e é esse desgaste que carrega o jogador pelos
+   * stages comuns. Chefe não oferece esse alívio. Por isso ele ganha HP a mais,
+   * mas não dano a mais — é um teste de dano contra o relógio de 60 s, não um
+   * teste de sobrevivência.
+   *
+   * O peso ainda entra em rampa: o primeiro chefe aparece lá pelo terceiro
+   * minuto, e uma parede longa ali é onde o gênero mais perde jogador novo.
+   */
+  multiplicadorHpChefeInicial: 1.25,
+  multiplicadorHpChefeFinal: 2,
+  /** Stage em que o chefe atinge o peso cheio. */
+  stagePesoChefeCheio: 40,
+  multiplicadorDanoChefe: 1,
   /** Stages de chefe dentro de cada capitulo de 20. */
   stagesDeChefe: [5, 10, 15, 20],
   /** Ondas por stage normal. */
@@ -81,8 +115,14 @@ export const OFFLINE = {
 } as const;
 
 export const PRESTIGIO = {
-  /** Stage em que a Reconvocacao destrava. ~45-60 min na primeira corrida. */
-  stageDestrava: 40,
+  /**
+   * Stage em que a Reconvocação destrava.
+   *
+   * O GDD fixa a janela em 45 a 60 minutos na primeira corrida, e o stage era
+   * uma estimativa. A simulação de ritmo mediu o stage 30 em ~60 min e o 40 em
+   * ~99 min, então o 30 é que honra a decisão de design.
+   */
+  stageDestrava: 30,
   /** Insignias = floor(fator * (stageMax / stageDestrava) ^ expoente) */
   fator: 20,
   expoente: 0.6,

@@ -1,4 +1,4 @@
-import { CURVA, PRESTIGIO, TORRE } from '../sim/balance.ts';
+import { COMBATE, CURVA, PRESTIGIO, TORRE } from '../sim/balance.ts';
 
 /**
  * As curvas do jogo, isoladas em funcoes puras.
@@ -22,9 +22,22 @@ export function poderDoStage(stage: number): number {
   return poderNoCorte * crescimentoInimigoTardio ** (stage - stageDesaceleracao);
 }
 
-/** Poder de um chefe. Chefe e unidade unica, com o teto de tempo por batalha. */
+/**
+ * Peso do chefe no stage, em rampa. Ver a justificativa em `balance.ts`: o
+ * primeiro chefe precisa ensinar, não barrar.
+ */
+export function multiplicadorHpChefe(stage: number): number {
+  const { multiplicadorHpChefeInicial, multiplicadorHpChefeFinal, stagePesoChefeCheio } = COMBATE;
+  const progresso = Math.min(1, Math.max(0, stage / stagePesoChefeCheio));
+  return (
+    multiplicadorHpChefeInicial +
+    (multiplicadorHpChefeFinal - multiplicadorHpChefeInicial) * progresso
+  );
+}
+
+/** Vida de um chefe, relativa ao esquadrão comum do mesmo stage. */
 export function poderDoChefe(stage: number): number {
-  return poderDoStage(stage) * 3;
+  return poderDoStage(stage) * multiplicadorHpChefe(stage);
 }
 
 /** Se o stage e um stage de chefe. Capitulo tem 20 stages. */
