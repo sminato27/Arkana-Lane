@@ -2,6 +2,7 @@ import { GACHA } from '../sim/balance.ts';
 import { CAMPEOES } from '../data/campeoes.ts';
 import { RARIDADES, type Raridade } from '../domain/tipos.ts';
 import { nivelDeRessonancia } from './ressonancia.ts';
+import { registrar } from './diario.ts';
 import type { Rng } from '../sim/rng.ts';
 import type { GameState } from '../sim/GameState.ts';
 
@@ -83,6 +84,7 @@ function umPull(estado: GameState, rng: Rng): PullResultado {
   estado.gacha.desdeLendario = raridade === 'lendario' ? 0 : estado.gacha.desdeLendario + 1;
   estado.gacha.desdeCartaDeEscolha += 1;
   estado.estatisticas.invocacoes += 1;
+  registrar(estado, 'invocar');
 
   return conceder(estado, id, raridade);
 }

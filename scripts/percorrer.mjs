@@ -5,7 +5,7 @@ import { firefox } from 'playwright';
 
 const URL = process.argv[2] ?? 'http://localhost:5210/';
 const SAIDA = process.argv[3] ?? 'tmp-prints';
-const ABAS = ['batalha', 'campeoes', 'invocar', 'equipar', 'poder', 'modos'];
+const ABAS = ['batalha', 'campeoes', 'invocar', 'equipar', 'poder', 'modos', 'diario'];
 
 const navegador = await firefox.launch();
 const pagina = await navegador.newPage({ viewport: { width: 412, height: 892 } });

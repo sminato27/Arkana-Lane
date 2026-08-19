@@ -1,4 +1,5 @@
 import './ui/estilo.css';
+import './ui/arena.css';
 import { Jogo } from './app/Jogo.ts';
 import { LocalStorage } from './app/services/Storage.ts';
 import { Interface } from './ui/Interface.ts';
@@ -10,6 +11,10 @@ import { comprarReliquia, comprarTalento } from './core/systems/talentos.ts';
 import { reconvocar } from './core/systems/prestigio.ts';
 import { tentarAndar, tentarMasmorra } from './core/systems/modos.ts';
 import { formatarNumero } from './core/economy/formato.ts';
+import { resgatarMarco, sincronizarDia } from './core/systems/diario.ts';
+import { resgatarConquista } from './core/systems/conquistas.ts';
+import { resgatarLogin } from './core/systems/login.ts';
+import { buscarCampeao } from './core/data/campeoes.ts';
 
 const raiz = document.querySelector<HTMLDivElement>('#app');
 if (!raiz) throw new Error('Elemento #app não encontrado no documento.');
@@ -96,6 +101,28 @@ const ui = new Interface(raiz, {
     void suporte.jogo!.salvar();
     redesenhar();
   },
+  aoResgatarMarco: (indice) => {
+    resgatarMarco(estadoAgora(), indice);
+    void suporte.jogo!.salvar();
+    redesenhar();
+  },
+  aoResgatarConquista: (id) => {
+    resgatarConquista(estadoAgora(), id);
+    void suporte.jogo!.salvar();
+    redesenhar();
+  },
+  aoResgatarLogin: () => {
+    const r = resgatarLogin(estadoAgora(), Date.now());
+    if (!r.ok) return;
+
+    const linhas = [`Você recebeu <strong>${r.premio.descricao}</strong>.`];
+    if (r.campeaoGanho) {
+      linhas.push(`<strong>${buscarCampeao(r.campeaoGanho).nome}</strong> entrou na sua coleção.`);
+    }
+    ui.mostrarDesfecho(`Dia ${r.premio.dia}`, linhas, redesenhar);
+    void suporte.jogo!.salvar();
+    redesenhar();
+  },
   aoInvocar: (quantidade) => {
     const estado = estadoAgora();
     // O gerador é semeado pelo estado do save, então a sequência de invocações
@@ -115,7 +142,10 @@ ui.aoTrocarAba = redesenhar;
 const jogo = await Jogo.carregar({
   storage: new LocalStorage(),
   aoAtualizar: (estado) => {
-    ui.agoraMs = Date.now();
+    const agora = Date.now();
+    ui.agoraMs = agora;
+    // Virou o dia: as missões e as tentativas de masmorra recomeçam.
+    if (sincronizarDia(estado, agora)) ui.invalidar();
     ui.atualizar(estado);
   },
 });

@@ -2,6 +2,7 @@ import { GACHA } from '../sim/balance.ts';
 import { custoDoProximoNivel, nivelMaximo } from './campeoes.ts';
 import { CAMPEOES } from '../data/campeoes.ts';
 import { nivelDeRessonancia } from './ressonancia.ts';
+import { registrar } from './diario.ts';
 import type { GameState } from '../sim/GameState.ts';
 
 /**
@@ -38,6 +39,7 @@ export function subirNivel(estado: GameState, indice: number): ResultadoAcao {
 
   estado.moedas.ouro -= custo;
   campeao.nivel += 1;
+  registrar(estado, 'subirNivel');
   return { ok: true, gasto: custo };
 }
 

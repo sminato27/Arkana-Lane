@@ -5,6 +5,7 @@ import { montarEsquadraoInimigo, montarTimeDoJogador } from '../systems/campeoes
 import { nivelDeRessonancia } from '../systems/ressonancia.ts';
 import { bonusDePoder, multiplicadorAfk, multiplicadorDeOuro } from '../systems/talentos.ts';
 import { iniciarBatalha, passoDeBatalha, PASSO_MS } from '../systems/combate.ts';
+import { registrar } from '../systems/diario.ts';
 
 /**
  * O tick da simulação. É puro no sentido que importa: dado o mesmo estado e o
@@ -93,5 +94,6 @@ function avancarProgresso(estado: GameState): void {
   if (estado.stageAtual > estado.stageMaximo) {
     estado.stageMaximo = estado.stageAtual;
     estado.moedas.pergaminho += RECOMPENSAS.pergaminhoPorStageNovo;
+    registrar(estado, 'vencerStage');
   }
 }

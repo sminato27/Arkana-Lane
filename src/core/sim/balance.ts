@@ -198,6 +198,28 @@ export const MASMORRA = {
   multiplicadorRecompensa: 2.5,
 } as const;
 
+export const DIARIO = {
+  /**
+   * Escada de pontos de atividade, não checklist.
+   *
+   * O jogador não precisa fazer tudo, só o bastante. Um checklist binário vira
+   * sensação de dívida diária, e dívida diária é o que faz alguém desinstalar
+   * numa semana ruim.
+   */
+  marcos: [20, 40, 60, 80],
+  pontosPorMarco: [
+    { gema: 20, pergaminho: 0 },
+    { gema: 30, pergaminho: 0 },
+    { gema: 30, pergaminho: 1 },
+    { gema: 20, pergaminho: 1 },
+  ],
+} as const;
+
+export const LOGIN = {
+  /** Sete dias, com um Épico garantido no último. */
+  dias: 7,
+} as const;
+
 export const RECOMPENSAS = {
   /**
    * Faucet provisório de Pergaminho e Gema.

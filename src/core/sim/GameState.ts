@@ -14,8 +14,10 @@ import {
   type Reliquias,
   type Talentos,
 } from '../systems/talentos.ts';
+import { diarioInicial, type EstadoDiario } from '../systems/diario.ts';
+import { loginInicial, type EstadoLogin } from '../systems/login.ts';
 
-export const VERSAO_SAVE = 3;
+export const VERSAO_SAVE = 4;
 
 export interface Moedas {
   ouro: number;
@@ -68,6 +70,10 @@ export interface GameState {
   reliquias: Reliquias;
   torre: { andar: number; maiorAndar: number };
   masmorra: { dia: number; usadas: number };
+  diario: EstadoDiario;
+  login: EstadoLogin;
+  /** Ids das conquistas ja resgatadas. */
+  conquistas: string[];
   /** Um loadout de seis slots por papel. */
   equipamento: Record<Papel, Loadout>;
 
@@ -121,6 +127,9 @@ export function novoJogo(agoraMs: number, semente = 1): GameState {
     reliquias: reliquiasIniciais(),
     torre: { andar: 1, maiorAndar: 0 },
     masmorra: { dia: 0, usadas: 0 },
+    diario: diarioInicial(),
+    login: loginInicial(),
+    conquistas: [],
     equipamento: equipamentoInicial(),
     stageAtual: 1,
     stageMaximo: 1,

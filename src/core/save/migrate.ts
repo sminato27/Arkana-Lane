@@ -1,6 +1,8 @@
 import { VERSAO_SAVE, novoJogo, equipamentoInicial, type GameState } from '../sim/GameState.ts';
 import type { CampeaoPossuido } from '../domain/tipos.ts';
 import { reliquiasIniciais, talentosIniciais } from '../systems/talentos.ts';
+import { diarioInicial } from '../systems/diario.ts';
+import { loginInicial } from '../systems/login.ts';
 
 /**
  * Migrações de save, aplicadas em cadeia da versão gravada até a atual.
@@ -43,6 +45,13 @@ const MIGRACOES: Record<number, Migracao> = {
   },
 
   /** v2 → v3: a Fase 3 trouxe prestígio, talentos, relíquias, torre e masmorra. */
+  3: (dados) => ({
+    ...dados,
+    diario: diarioInicial(),
+    login: loginInicial(),
+    conquistas: [],
+  }),
+
   2: (dados) => ({
     ...dados,
     insignias: 0,

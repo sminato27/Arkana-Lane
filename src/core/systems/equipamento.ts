@@ -1,5 +1,6 @@
 import { EQUIPAMENTO } from '../sim/balance.ts';
 import { SLOTS, type Loadout, type Papel, type Slot } from '../domain/tipos.ts';
+import { registrar } from './diario.ts';
 import type { GameState } from '../sim/GameState.ts';
 
 /**
@@ -54,6 +55,7 @@ export function subirSlot(estado: GameState, papel: Papel, slot: Slot): Resultad
 
   estado.moedas.ouro -= custo;
   loadout[slot] = nivelAtual + 1;
+  registrar(estado, 'equipar');
   return { ok: true, gasto: custo, nivel: loadout[slot] };
 }
 

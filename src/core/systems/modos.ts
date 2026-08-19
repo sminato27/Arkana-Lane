@@ -5,6 +5,7 @@ import { nivelDeRessonancia } from './ressonancia.ts';
 import { ouroPorMinuto, poderDoAndar } from './progression.ts';
 import { multiplicadorDeOuro, bonusDePoder } from './talentos.ts';
 import { FACCOES, type Faccao } from '../domain/tipos.ts';
+import { registrar } from './diario.ts';
 import { timeDoJogador, type GameState } from '../sim/GameState.ts';
 
 /**
@@ -58,6 +59,7 @@ export function tentarAndar(estado: GameState): ResultadoTorre {
 
   estado.torre.andar += 1;
   estado.torre.maiorAndar = Math.max(estado.torre.maiorAndar, andar);
+  registrar(estado, 'torre');
 
   const baú = andar % TORRE.bauACadaAndares === 0;
   const gemas = baú ? 40 : 5;
@@ -143,6 +145,7 @@ export function tentarMasmorra(estado: GameState, agoraMs: number): ResultadoMas
   if (recurso === 'equipamento' || recurso === 'todos') {
     estado.moedas.pergaminho += RECOMPENSAS.pergaminhoPorStageNovo;
   }
+  registrar(estado, 'masmorra');
 
   return { ok: true, venceu: true, ouro, essencia, restantes };
 }

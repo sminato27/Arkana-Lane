@@ -2,6 +2,7 @@ import { acumularOuro } from './tick.ts';
 import type { GameState } from './GameState.ts';
 import { calcularGanhoOffline } from '../systems/income.ts';
 import { multiplicadorAfk, multiplicadorDeOuro } from '../systems/talentos.ts';
+import { registrar } from '../systems/diario.ts';
 
 export interface RelatorioDeRetorno {
   msCreditados: number;
@@ -38,6 +39,7 @@ export function retornarDoOffline(estado: GameState, agoraMs: number): Relatorio
 
   estado.moedas.ouro += ganho.ouro;
   estado.estatisticas.ouroTotalGanho += ganho.ouro;
+  if (ganho.ouro > 0) registrar(estado, 'coletarAfk');
   estado.ultimaPresencaMs = agoraMs;
   estado.catracaRelogioMs = Math.max(estado.catracaRelogioMs, agoraMs);
 

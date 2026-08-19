@@ -11,6 +11,9 @@ function montar() {
   const estado = novoJogo(0);
 
   const ui = new Interface(raiz, {
+    aoResgatarMarco: () => {},
+    aoResgatarConquista: () => {},
+    aoResgatarLogin: () => {},
     aoComprarTalento: () => {},
     aoComprarReliquia: () => {},
     aoReconvocar: () => {},

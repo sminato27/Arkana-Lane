@@ -23,6 +23,9 @@ import {
 } from '../core/systems/talentos.ts';
 import { preverReconvocacao } from '../core/systems/prestigio.ts';
 import { faccaoDoAndar, masmorraDoDia, tentativasDisponiveis } from '../core/systems/modos.ts';
+import { lerMarcos, lerTarefas, pontosDe, PONTOS_MAXIMOS } from '../core/systems/diario.ts';
+import { lerConquistas } from '../core/systems/conquistas.ts';
+import { podeResgatar, premioDeHoje } from '../core/systems/login.ts';
 import { SLOTS, type Papel, type Slot, type Combatente } from '../core/domain/tipos.ts';
 import { timeDoJogador, type GameState } from '../core/sim/GameState.ts';
 import type { RelatorioDeRetorno } from '../core/sim/offline.ts';
@@ -73,7 +76,7 @@ const CORES_RARIDADE: Record<string, string> = {
   lendario: 'var(--ouro)',
 };
 
-export type Aba = 'batalha' | 'campeoes' | 'invocar' | 'equipar' | 'poder' | 'modos';
+export type Aba = 'batalha' | 'campeoes' | 'invocar' | 'equipar' | 'poder' | 'modos' | 'diario';
 
 export interface Callbacks {
   aoSubirNivel: (indice: number) => void;
@@ -88,6 +91,9 @@ export interface Callbacks {
   aoReconvocar: () => void;
   aoTentarAndar: () => void;
   aoTentarMasmorra: () => void;
+  aoResgatarMarco: (indice: number) => void;
+  aoResgatarConquista: (id: string) => void;
+  aoResgatarLogin: () => void;
 }
 
 const estrelas = (n: number) => '★'.repeat(n) + '☆'.repeat(Math.max(0, ESTRELAS_MAXIMAS - n));
@@ -138,6 +144,7 @@ export class Interface {
         ['equipar', 'Equipar'],
         ['poder', 'Poder'],
         ['modos', 'Modos'],
+        ['diario', 'Diário'],
       ] as const
     )
       .map(([id, rotulo]) => `<button data-aba="${id}">${rotulo}</button>`)
@@ -159,6 +166,11 @@ export class Interface {
 
   /** Ligado pelo main para forçar um redesenho imediato ao trocar de aba. */
   aoTrocarAba: (() => void) | null = null;
+
+  /** Descarta as assinaturas para que o próximo desenho reconstrua tudo. */
+  invalidar(): void {
+    this.assinaturas.clear();
+  }
 
   private tratarClique(evento: Event): void {
     const botao = (evento.target as HTMLElement).closest<HTMLElement>('button');
@@ -184,6 +196,9 @@ export class Interface {
     if (d['reconvocar'] !== undefined) return this.callbacks.aoReconvocar();
     if (d['andar'] !== undefined) return this.callbacks.aoTentarAndar();
     if (d['masmorra'] !== undefined) return this.callbacks.aoTentarMasmorra();
+    if (d['marco'] !== undefined) return this.callbacks.aoResgatarMarco(Number(d['marco']));
+    if (d['conquista'] !== undefined) return this.callbacks.aoResgatarConquista(d['conquista']);
+    if (d['login'] !== undefined) return this.callbacks.aoResgatarLogin();
     if (d['papel'] !== undefined) {
       this.papelAberto = d['papel'] as Papel;
       this.assinaturas.clear();
@@ -227,7 +242,107 @@ export class Interface {
         return this.desenharPoder(estado);
       case 'modos':
         return this.desenharModos(estado);
+      case 'diario':
+        return this.desenharDiario(estado);
     }
+  }
+
+  // ----------------------------------------------------------------- diário
+
+  private desenharDiario(estado: GameState): void {
+    const tarefas = lerTarefas(estado);
+    const marcos = lerMarcos(estado);
+    const pontos = pontosDe(estado);
+    const conquistas = lerConquistas(estado);
+    const premio = premioDeHoje(estado);
+    const podeLogin = podeResgatar(estado, this.agoraMs);
+
+    const assinatura = [
+      pontos,
+      marcos.map((m) => (m.resgatado ? 1 : m.alcancado ? 2 : 0)).join(''),
+      tarefas.map((t) => t.feito).join(','),
+      `${estado.login.diasResgatados}${podeLogin ? 1 : 0}`,
+      conquistas.map((c) => (c.resgatada ? 1 : c.completa ? 2 : 0)).join(''),
+    ].join('|');
+
+    this.trocar(
+      'diario',
+      assinatura,
+      () => {
+        const linhasTarefa = tarefas
+          .map(
+            (t) => `
+            <div class="tarefa${t.completa ? ' feita' : ''}">
+              <div class="info">
+                <div class="nome">${t.nome}</div>
+                <div class="detalhe">${t.feito} de ${t.meta} &middot; ${t.pontos} pontos</div>
+              </div>
+              <div class="barra"><i style="width:${((t.feito / t.meta) * 100).toFixed(0)}%"></i></div>
+            </div>`,
+          )
+          .join('');
+
+        const linhasMarco = marcos
+          .map(
+            (m) => `
+            <button class="marco${m.resgatado ? ' resgatado' : ''}"
+              data-marco="${m.indice}" ${m.alcancado && !m.resgatado ? '' : 'disabled'}>
+              <span class="marco-pontos">${m.pontos}</span>
+              <span class="custo">${m.gema} 💎${m.pergaminho > 0 ? ` · ${m.pergaminho} 📜` : ''}</span>
+              <span class="marco-estado">${m.resgatado ? 'pego' : m.alcancado ? 'pegar' : '—'}</span>
+            </button>`,
+          )
+          .join('');
+
+        const prontas = conquistas.filter((c) => c.completa && !c.resgatada);
+        const pendentes = conquistas.filter((c) => !c.completa).slice(0, 6);
+        const listaConquistas = [...prontas, ...pendentes]
+          .map(
+            (c) => `
+            <div class="carta${c.completa ? '' : ' bloqueada'}">
+              <div class="marca ${c.completa ? 'insignia' : 'slot'}">${c.completa ? '✓' : '·'}</div>
+              <div class="info">
+                <div class="nome">${c.nome}</div>
+                <div class="detalhe">${c.descricao} &middot; ${c.feito}/${c.meta}</div>
+              </div>
+              ${
+                c.completa && !c.resgatada
+                  ? `<button class="primario" data-conquista="${c.id}">
+                       <span>Pegar</span><span class="custo">${c.gema} 💎</span></button>`
+                  : `<span class="fraco">${c.gema} 💎</span>`
+              }
+            </div>`,
+          )
+          .join('');
+
+        return `
+          <div class="secao">
+            <h3>Entrada diária <span class="dica">dia ${estado.login.diasResgatados} de 7</span></h3>
+            ${
+              premio
+                ? `<div class="resumo"><span>Hoje: <strong>${premio.descricao}</strong></span></div>
+                   <button class="primario" data-login ${podeLogin ? '' : 'disabled'}>
+                     <span>${podeLogin ? 'Receber' : 'Já recebeu hoje'}</span></button>`
+                : '<p class="nota">Calendário completo. Obrigado por ter ficado.</p>'
+            }
+          </div>
+
+          <div class="secao">
+            <h3>Missões de hoje <span class="dica">${pontos} de ${PONTOS_MAXIMOS} pontos</span></h3>
+            <p class="nota">Você não precisa fazer tudo, só o bastante para o próximo baú.</p>
+            <div class="marcos">${linhasMarco}</div>
+            ${linhasTarefa}
+          </div>
+
+          <div class="secao">
+            <h3>Conquistas
+              <span class="dica">${conquistas.filter((c) => c.resgatada).length} de ${conquistas.length}</span>
+            </h3>
+            <div class="cartas">${listaConquistas}</div>
+          </div>`;
+      },
+      this.elPainel,
+    );
   }
 
   // ------------------------------------------------------------------ poder
@@ -401,12 +516,16 @@ export class Interface {
       this.assinaturas.set('estrutura-batalha', 'v1');
       this.assinaturas.delete('cabecalho');
       this.assinaturas.delete('timeBatalha');
+      // Arena horizontal dentro da tela em retrato: seu time à esquerda olhando
+      // para a direita, inimigos à direita olhando para a esquerda. Numa arena
+      // vertical, para os dois lados se encararem, os seus campeões teriam que
+      // ficar de costas para você.
       this.elPainel.innerHTML = `
         <div class="stage"></div>
         <div class="arena">
-          <div class="lado inimigo"></div>
-          <div class="divisor"><span>ARKANA LANE</span></div>
           <div class="lado jogador"></div>
+          <div class="divisor"><span>VS</span></div>
+          <div class="lado inimigo"></div>
         </div>
         <div class="campeoes"></div>
       `;
@@ -446,9 +565,11 @@ export class Interface {
     return `
       <div class="unidade${morto ? ' morto' : ''}${pronto ? ' pronto' : ''}">
         <div class="marca" style="background:${CORES_FACCAO[c.faccao]}">${c.nome.charAt(0)}</div>
-        <div class="nome">${c.nome}</div>
-        <div class="barra"><i style="width:${(vida * 100).toFixed(1)}%"></i></div>
-        <div class="barra energia"><i style="width:${(energia * 100).toFixed(1)}%"></i></div>
+        <div class="corpo">
+          <div class="nome">${c.nome}</div>
+          <div class="barra"><i style="width:${(vida * 100).toFixed(1)}%"></i></div>
+          <div class="barra energia"><i style="width:${(energia * 100).toFixed(1)}%"></i></div>
+        </div>
       </div>
     `;
   }

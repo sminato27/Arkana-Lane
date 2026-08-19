@@ -118,6 +118,21 @@ uma versão sai para o jogador, o caminho dela vira histórico. Corrigir algo
 significa adicionar a migração seguinte, não reescrever a anterior — senão saves
 gravados pela versão antiga passam a carregar errado.
 
+## A arena é horizontal, e isso não é detalhe
+
+Em retrato, a arena precisa ser **horizontal**: time à esquerda olhando para a
+direita, inimigos à direita olhando para a esquerda.
+
+O motivo é simples e decide a arte inteira. Numa arena vertical — inimigos em
+cima, jogador embaixo — para os dois lados se encararem, os campeões do jogador
+teriam que olhar para cima, ou seja, ficar **de costas** para quem está jogando.
+Nenhum auto-battler do gênero faz isso.
+
+Do jeito atual, um sprite de perfil por campeão basta: o mesmo card é espelhado
+com `flex-direction: row-reverse` do lado inimigo. Na Fase 5 os retângulos viram
+sprites, e a estrutura já está pronta — `marca` é onde entra o sprite, `corpo`
+guarda nome e barras.
+
 ## Interface
 
 A interface é DOM, em retrato. A arena de batalha também, por enquanto.
@@ -153,8 +168,22 @@ Os que mais importam, em ordem:
 2. **`balance/curvas.test.ts`** — afirma as propriedades que não podem quebrar. A
    principal: o inimigo cresce mais rápido que a produção.
 3. **`save/persistencia.test.ts`** — o cenário de gravação truncada.
-4. **`ui/interface.test.ts`** — sobe a interface num DOM real e clica nos botões.
-   É o que prova que o jogo roda, não só que compila.
+4. **`ui/*.test.ts`** — sobem a interface num DOM real e clicam nos botões, com
+   o loop do jogo rodando entre os cliques. Rodar o loop importa: um painel
+   reconstruído a cada quadro engole cliques, e um teste que chama `atualizar`
+   uma vez depois de cada clique nunca veria isso.
+
+### E o que os testes de unidade não pegam
+
+**`npm run check:navegador`** sobe o servidor, percorre as sete abas num Firefox
+real via Playwright, confere que a barra de abas continua visível e que cada
+botão recebe o próprio clique, e tira print de cada tela.
+
+Ele existe porque um defeito de layout travou a aba de campeões por duas
+rodadas: o conteúdo vazava por cima da barra e engolia os cliques. **jsdom não
+calcula layout**, então nenhum teste de unidade poderia pegá-lo. Confirmei que
+essa checagem falha com exit 1 no estado quebrado — um teste de regressão que
+não falha com o bug presente não prova nada.
 
 ## Comandos
 

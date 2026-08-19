@@ -15,6 +15,9 @@ function montar(preparar?: (e: GameState) => void) {
   preparar?.(estado);
 
   const ui = new Interface(raiz, {
+    aoResgatarMarco: () => {},
+    aoResgatarConquista: () => {},
+    aoResgatarLogin: () => {},
     aoSubirNivel: () => {},
     aoSubirTudo: () => {},
     aoInvocar: () => {},

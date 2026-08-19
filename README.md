@@ -10,7 +10,7 @@ próxima jogada.
 
 ## Estado atual
 
-**Fase 3 concluída — o jogo tem meta-progressão.**
+**Fase 4 concluída — o jogo tem ritmo diário.**
 
 | Fase | Entrega | Estado |
 |---|---|---|
@@ -18,11 +18,11 @@ próxima jogada.
 | 1 | Combate 5×5, campanha, chefes, ganho AFK, níveis, save, interface | ✅ |
 | 2 | Gacha, estrelas, equipamento por classe, Ressonância | ✅ |
 | 3 | Talentos, Reconvocação, relíquias, Torre, Masmorra | ✅ |
-| 4 | Diárias, login de 7 dias, conquistas | pendente |
+| 4 | Diárias, login de 7 dias, conquistas | ✅ |
 | 5 | Capacitor, AdMob, compras, push, arte real | pendente |
 | 6 | Teste fechado, verificação, publicação | pendente |
 
-299 testes passando.
+340 testes passando, mais uma travessia das sete abas num Firefox real.
 
 ## Começando
 
@@ -39,6 +39,7 @@ npm run dev
 | `npm run typecheck` | TypeScript estrito, sem emitir |
 | `npm run lint` | ESLint, incluindo a fronteira do núcleo |
 | `npm run check` | Typecheck, lint e testes em sequência |
+| `npm run check:navegador` | Percorre as abas num Firefox real e tira prints |
 | `npm run build` | Build de produção |
 
 ## Documentação
