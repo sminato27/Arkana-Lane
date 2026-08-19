@@ -1,5 +1,6 @@
 import { VERSAO_SAVE, novoJogo, equipamentoInicial, type GameState } from '../sim/GameState.ts';
 import type { CampeaoPossuido } from '../domain/tipos.ts';
+import { reliquiasIniciais, talentosIniciais } from '../systems/talentos.ts';
 
 /**
  * Migrações de save, aplicadas em cadeia da versão gravada até a atual.
@@ -40,6 +41,17 @@ const MIGRACOES: Record<number, Migracao> = {
       equipamento: equipamentoInicial(),
     };
   },
+
+  /** v2 → v3: a Fase 3 trouxe prestígio, talentos, relíquias, torre e masmorra. */
+  2: (dados) => ({
+    ...dados,
+    insignias: 0,
+    reconvocacoes: 0,
+    talentos: talentosIniciais(),
+    reliquias: reliquiasIniciais(),
+    torre: { andar: 1, maiorAndar: 0 },
+    masmorra: { dia: 0, usadas: 0 },
+  }),
 };
 
 /** Campos obrigatórios. Um save sem eles não é save, é lixo. */

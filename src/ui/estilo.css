@@ -675,3 +675,29 @@ button.primario .custo {
 .moeda .valor.perg { color: var(--perg); }
 .arena { flex: 1; min-height: 180px; }
 .campeoes { flex: none; max-height: none; }
+
+/* ---------- Fase 3 ---------- */
+.marca.insignia {
+  background: var(--energia);
+  color: #0b0d14;
+}
+
+.custo.insignia {
+  color: var(--energia);
+}
+
+.abas button {
+  font-size: 10px;
+  padding: 9px 2px;
+}
+
+.retorno .cartao p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-fraco);
+  line-height: 1.5;
+}
+
+.retorno .cartao p strong {
+  color: var(--texto);
+}

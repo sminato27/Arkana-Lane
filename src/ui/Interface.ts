@@ -12,7 +12,17 @@ import { ehStageDeChefe } from '../core/systems/progression.ts';
 import { ondasDoStage } from '../core/sim/tick.ts';
 import { nivelDeRessonancia } from '../core/systems/ressonancia.ts';
 import { buscarCampeao } from '../core/data/campeoes.ts';
-import { COMBATE } from '../core/sim/balance.ts';
+import { COMBATE, PRESTIGIO } from '../core/sim/balance.ts';
+import {
+  custoDaReliquia,
+  custoDoTalento,
+  RELIQUIAS_DISPONIVEIS,
+  TALENTOS_DISPONIVEIS,
+  type ReliquiaId,
+  type TalentoId,
+} from '../core/systems/talentos.ts';
+import { preverReconvocacao } from '../core/systems/prestigio.ts';
+import { faccaoDoAndar, masmorraDoDia, tentativasDisponiveis } from '../core/systems/modos.ts';
 import { SLOTS, type Papel, type Slot, type Combatente } from '../core/domain/tipos.ts';
 import { timeDoJogador, type GameState } from '../core/sim/GameState.ts';
 import type { RelatorioDeRetorno } from '../core/sim/offline.ts';
@@ -49,6 +59,13 @@ const NOMES_SLOT: Record<Slot, string> = {
   talisma: 'Talismã',
 };
 
+const ROTULO_RECURSO: Record<string, string> = {
+  ouro: 'Ouro',
+  essencia: 'Essência',
+  equipamento: 'Equipamento',
+  todos: 'Tudo',
+};
+
 const CORES_RARIDADE: Record<string, string> = {
   comum: 'var(--texto-fraco)',
   raro: 'var(--arcano)',
@@ -56,7 +73,7 @@ const CORES_RARIDADE: Record<string, string> = {
   lendario: 'var(--ouro)',
 };
 
-export type Aba = 'batalha' | 'campeoes' | 'invocar' | 'equipar';
+export type Aba = 'batalha' | 'campeoes' | 'invocar' | 'equipar' | 'poder' | 'modos';
 
 export interface Callbacks {
   aoSubirNivel: (indice: number) => void;
@@ -66,6 +83,11 @@ export interface Callbacks {
   aoEscalar: (posicao: number, id: string) => void;
   aoSubirSlot: (papel: Papel, slot: Slot) => void;
   aoSubirLoadout: (papel: Papel) => void;
+  aoComprarTalento: (id: TalentoId) => void;
+  aoComprarReliquia: (id: ReliquiaId) => void;
+  aoReconvocar: () => void;
+  aoTentarAndar: () => void;
+  aoTentarMasmorra: () => void;
 }
 
 const estrelas = (n: number) => '★'.repeat(n) + '☆'.repeat(Math.max(0, ESTRELAS_MAXIMAS - n));
@@ -114,6 +136,8 @@ export class Interface {
         ['campeoes', 'Campeões'],
         ['invocar', 'Invocar'],
         ['equipar', 'Equipar'],
+        ['poder', 'Poder'],
+        ['modos', 'Modos'],
       ] as const
     )
       .map(([id, rotulo]) => `<button data-aba="${id}">${rotulo}</button>`)
@@ -151,6 +175,15 @@ export class Interface {
     if (d['slot'] !== undefined) {
       return this.callbacks.aoSubirSlot(this.papelAberto, d['slot'] as Slot);
     }
+    if (d['talento'] !== undefined) {
+      return this.callbacks.aoComprarTalento(d['talento'] as TalentoId);
+    }
+    if (d['reliquia'] !== undefined) {
+      return this.callbacks.aoComprarReliquia(d['reliquia'] as ReliquiaId);
+    }
+    if (d['reconvocar'] !== undefined) return this.callbacks.aoReconvocar();
+    if (d['andar'] !== undefined) return this.callbacks.aoTentarAndar();
+    if (d['masmorra'] !== undefined) return this.callbacks.aoTentarMasmorra();
     if (d['papel'] !== undefined) {
       this.papelAberto = d['papel'] as Papel;
       this.assinaturas.clear();
@@ -190,7 +223,149 @@ export class Interface {
         return this.desenharInvocar(estado);
       case 'equipar':
         return this.desenharEquipar(estado);
+      case 'poder':
+        return this.desenharPoder(estado);
+      case 'modos':
+        return this.desenharModos(estado);
     }
+  }
+
+  // ------------------------------------------------------------------ poder
+
+  private desenharPoder(estado: GameState): void {
+    const previa = preverReconvocacao(estado);
+    const assinatura = [
+      Math.floor(estado.moedas.ouro / 100),
+      estado.insignias,
+      TALENTOS_DISPONIVEIS.map((t) => estado.talentos[t.id]).join(','),
+      RELIQUIAS_DISPONIVEIS.map((r) => estado.reliquias[r.id]).join(','),
+      previa.disponivel ? previa.insignias : 'x',
+    ].join('|');
+
+    this.trocar(
+      'poder',
+      assinatura,
+      () => {
+        const talentos = TALENTOS_DISPONIVEIS.map((t) => {
+          const nivel = estado.talentos[t.id];
+          const custo = custoDoTalento(nivel);
+          const pode = estado.moedas.ouro >= custo;
+          return `
+            <div class="campeao">
+              <div class="marca slot">${t.nome.charAt(0)}</div>
+              <div class="info">
+                <div class="nome">${t.nome} <span class="fraco">nv ${nivel}</span></div>
+                <div class="detalhe">${t.descricao}</div>
+              </div>
+              <button data-talento="${t.id}" ${pode ? '' : 'disabled'}>
+                <span>Subir</span><span class="custo">${formatarNumero(custo)}</span>
+              </button>
+            </div>`;
+        }).join('');
+
+        const reliquias = RELIQUIAS_DISPONIVEIS.map((r) => {
+          const nivel = estado.reliquias[r.id];
+          const custo = custoDaReliquia(nivel);
+          const pode = estado.insignias >= custo;
+          return `
+            <div class="campeao">
+              <div class="marca insignia">${r.nome.charAt(0)}</div>
+              <div class="info">
+                <div class="nome">${r.nome} <span class="fraco">nv ${nivel}</span></div>
+                <div class="detalhe">${r.descricao}</div>
+              </div>
+              <button data-reliquia="${r.id}" ${pode ? '' : 'disabled'}>
+                <span>Subir</span><span class="custo insignia">${custo} ⬢</span>
+              </button>
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="secao">
+            <h3>Reconvocação <span class="dica">${estado.reconvocacoes} até agora</span></h3>
+            ${
+              previa.disponivel
+                ? `<div class="resumo">
+                     <span>Ganha <strong>${previa.insignias} ⬢</strong></span>
+                     <span>Volta ao <strong>stage ${previa.stageDeRetorno}</strong></span>
+                   </div>
+                   <p class="nota">Zera o stage, o Ouro, os níveis e os talentos.
+                     <strong>Preserva</strong> a coleção inteira, as estrelas, os fragmentos,
+                     as relíquias e as Insígnias. Reconvocar mais fundo paga mais.</p>
+                   <button class="primario" data-reconvocar><span>Reconvocar</span></button>`
+                : `<p class="nota">Destrava no stage ${PRESTIGIO.stageDestrava}.
+                     Você está no ${estado.stageMaximo}.</p>`
+            }
+          </div>
+          <div class="secao">
+            <h3>Talentos <span class="dica">pagos em Ouro · zeram ao reconvocar</span></h3>
+            ${talentos}
+          </div>
+          <div class="secao">
+            <h3>Relíquias <span class="dica">${estado.insignias} ⬢ · sobrevivem ao reset</span></h3>
+            <p class="nota">São elas que fazem a segunda corrida ser mais rápida que a primeira.</p>
+            ${reliquias}
+          </div>`;
+      },
+      this.elPainel,
+    );
+  }
+
+  // ------------------------------------------------------------------ modos
+
+  private desenharModos(estado: GameState): void {
+    const tentativas = tentativasDisponiveis(estado, this.agoraMs);
+    const dia = masmorraDoDia(new Date(this.agoraMs).getUTCDay());
+    const assinatura = `${estado.torre.andar}|${estado.torre.maiorAndar}|${tentativas}|${dia.recurso}`;
+
+    this.trocar(
+      'modos',
+      assinatura,
+      () => `
+        <div class="secao">
+          <h3>Torre Infinita <span class="dica">andar ${estado.torre.andar}</span></h3>
+          <p class="nota">Cresce mais rápido que a campanha, então é a parede opcional:
+            travou num lado, empurre o outro. Tentativas ilimitadas, baú a cada 10 andares.</p>
+          <div class="resumo">
+            <span>Maior andar <strong>${estado.torre.maiorAndar}</strong></span>
+            <span>Facção <strong>${NOMES_FACCAO[faccaoDoAndar(estado.torre.andar)]}</strong></span>
+          </div>
+          <button class="primario" data-andar><span>Tentar andar ${estado.torre.andar}</span></button>
+        </div>
+        <div class="secao">
+          <h3>Masmorra Diária <span class="dica">${tentativas} de 3 hoje</span></h3>
+          <p class="nota">Cada dia paga um recurso e traz uma facção fixa —
+            é assim que o counter se aprende na prática.</p>
+          <div class="resumo">
+            <span>Hoje paga <strong>${ROTULO_RECURSO[dia.recurso]}</strong></span>
+            <span>Facção <strong>${NOMES_FACCAO[dia.faccao]}</strong></span>
+          </div>
+          <button class="primario" data-masmorra ${tentativas > 0 ? '' : 'disabled'}>
+            <span>${tentativas > 0 ? 'Entrar na masmorra' : 'Volte amanhã'}</span>
+          </button>
+        </div>`,
+      this.elPainel,
+    );
+  }
+
+  /** Relógio injetado pelo main, para a masmorra saber que dia é. */
+  agoraMs = 0;
+
+  /** Mostra o desfecho de uma tentativa de torre ou masmorra. */
+  mostrarDesfecho(titulo: string, linhas: string[], aoFechar: () => void): void {
+    const aviso = document.createElement('div');
+    aviso.className = 'retorno';
+    aviso.innerHTML = `
+      <div class="cartao">
+        <h2>${titulo}</h2>
+        ${linhas.map((l) => `<p>${l}</p>`).join('')}
+        <button class="primario" data-fechar><span>Continuar</span></button>
+      </div>`;
+    aviso.querySelector('[data-fechar]')?.addEventListener('click', () => {
+      aviso.remove();
+      aoFechar();
+    });
+    document.body.appendChild(aviso);
   }
 
   private desenharMoedas(estado: GameState): void {

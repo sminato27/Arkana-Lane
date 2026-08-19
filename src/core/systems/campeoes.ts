@@ -70,6 +70,8 @@ export interface ContextoDoTime {
   nivelRessonancia?: number;
   /** Loadout por papel. Cada campeão herda o do seu papel. */
   equipamento?: Record<Papel, Loadout>;
+  /** Bônus de talentos e relíquias, que valem para o time inteiro. */
+  bonusExtra?: number;
 }
 
 export function montarTimeDoJogador(
@@ -83,7 +85,8 @@ export function montarTimeDoJogador(
     const possuido = comRessonancia(bruto, nivelRessonancia);
     const def = buscarCampeao(possuido.id);
     const loadout = contexto.equipamento?.[def.papel];
-    const bonus = bonusFaccao + (loadout ? bonusDoLoadout(loadout) : 0);
+    const bonus =
+      bonusFaccao + (loadout ? bonusDoLoadout(loadout) : 0) + (contexto.bonusExtra ?? 0);
     const atributos = atributosDe(possuido, bonus);
     return {
       id: def.id,
@@ -112,8 +115,9 @@ export function montarEsquadraoInimigo(
   stage: number,
   faccao: Faccao,
   ehChefe: boolean,
+  poderOverride?: number,
 ): Combatente[] {
-  const poder = poderDoStage(stage);
+  const poder = poderOverride ?? poderDoStage(stage);
   const hpTotal = poder * INIMIGO.hpPorPoder * (ehChefe ? multiplicadorHpChefe(stage) : 1);
   const dpsTotal = poder * INIMIGO.dpsPorPoder * (ehChefe ? COMBATE.multiplicadorDanoChefe : 1);
 

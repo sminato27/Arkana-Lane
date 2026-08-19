@@ -6,6 +6,10 @@ import { subirEstrela, subirNivel, subirTudoQuePuder, escalar } from './core/sys
 import { invocar } from './core/systems/gacha.ts';
 import { subirLoadoutQuePuder, subirSlot } from './core/systems/equipamento.ts';
 import { criarRng } from './core/sim/rng.ts';
+import { comprarReliquia, comprarTalento } from './core/systems/talentos.ts';
+import { reconvocar } from './core/systems/prestigio.ts';
+import { tentarAndar, tentarMasmorra } from './core/systems/modos.ts';
+import { formatarNumero } from './core/economy/formato.ts';
 
 const raiz = document.querySelector<HTMLDivElement>('#app');
 if (!raiz) throw new Error('Elemento #app não encontrado no documento.');
@@ -42,6 +46,56 @@ const ui = new Interface(raiz, {
     subirLoadoutQuePuder(estadoAgora(), papel);
     redesenhar();
   },
+  aoComprarTalento: (id) => {
+    comprarTalento(estadoAgora(), id);
+    redesenhar();
+  },
+  aoComprarReliquia: (id) => {
+    comprarReliquia(estadoAgora(), id);
+    redesenhar();
+  },
+  aoReconvocar: () => {
+    const r = reconvocar(estadoAgora());
+    if (!r.ok) return;
+    ui.mostrarDesfecho(
+      'Reconvocado',
+      [
+        `Você ganhou <strong>${r.insigniasGanhas} ⬢</strong> em Insígnias.`,
+        `A campanha recomeça no stage ${r.stageDeRetorno}. Sua coleção continua intacta.`,
+      ],
+      redesenhar,
+    );
+    void suporte.jogo!.salvar();
+    redesenhar();
+  },
+  aoTentarAndar: () => {
+    const r = tentarAndar(estadoAgora());
+    if (!r.ok) return;
+    ui.mostrarDesfecho(
+      r.venceu ? `Andar ${r.andar} vencido` : `Andar ${r.andar} resistiu`,
+      r.venceu
+        ? [`+${r.gemas} Gemas${r.pergaminhos > 0 ? ` e +${r.pergaminhos} Pergaminho` : ''}.`]
+        : ['Fortaleça o time e tente de novo — a torre não cobra tentativa.'],
+      redesenhar,
+    );
+    redesenhar();
+  },
+  aoTentarMasmorra: () => {
+    const r = tentarMasmorra(estadoAgora(), Date.now());
+    if (!r.ok) return;
+    ui.mostrarDesfecho(
+      r.venceu ? 'Masmorra concluída' : 'Masmorra resistiu',
+      r.venceu
+        ? [
+            `+${formatarNumero(r.ouro)} de Ouro e +${formatarNumero(r.essencia)} de Essência.`,
+            `Restam ${r.restantes} tentativas hoje.`,
+          ]
+        : [`Restam ${r.restantes} tentativas hoje.`],
+      redesenhar,
+    );
+    void suporte.jogo!.salvar();
+    redesenhar();
+  },
   aoInvocar: (quantidade) => {
     const estado = estadoAgora();
     // O gerador é semeado pelo estado do save, então a sequência de invocações
@@ -60,10 +114,14 @@ ui.aoTrocarAba = redesenhar;
 
 const jogo = await Jogo.carregar({
   storage: new LocalStorage(),
-  aoAtualizar: (estado) => ui.atualizar(estado),
+  aoAtualizar: (estado) => {
+    ui.agoraMs = Date.now();
+    ui.atualizar(estado);
+  },
 });
 suporte.jogo = jogo;
 
+ui.agoraMs = Date.now();
 redesenhar();
 ui.mostrarRetorno(jogo.processarRetorno(), redesenhar);
 jogo.iniciar();

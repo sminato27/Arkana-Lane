@@ -25,6 +25,11 @@ function montar(preparar?: (e: GameState) => void) {
   preparar?.(estado);
 
   const ui = new Interface(raiz, {
+    aoComprarTalento: () => {},
+    aoComprarReliquia: () => {},
+    aoReconvocar: () => {},
+    aoTentarAndar: () => {},
+    aoTentarMasmorra: () => {},
     aoSubirNivel: (i) => {
       subirNivel(estado, i);
       ui.atualizar(estado);

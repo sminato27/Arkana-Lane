@@ -11,6 +11,11 @@ function montar() {
   const estado = novoJogo(0);
 
   const ui = new Interface(raiz, {
+    aoComprarTalento: () => {},
+    aoComprarReliquia: () => {},
+    aoReconvocar: () => {},
+    aoTentarAndar: () => {},
+    aoTentarMasmorra: () => {},
     aoSubirNivel: (i) => {
       subirNivel(estado, i);
       ui.atualizar(estado);

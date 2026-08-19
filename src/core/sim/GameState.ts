@@ -8,8 +8,14 @@ import {
   type Papel,
 } from '../domain/tipos.ts';
 import type { Batalha } from '../systems/combate.ts';
+import {
+  reliquiasIniciais,
+  talentosIniciais,
+  type Reliquias,
+  type Talentos,
+} from '../systems/talentos.ts';
 
-export const VERSAO_SAVE = 2;
+export const VERSAO_SAVE = 3;
 
 export interface Moedas {
   ouro: number;
@@ -52,6 +58,16 @@ export interface GameState {
   fragmentos: Record<string, number>;
 
   gacha: EstadoGacha;
+
+  /** Moeda de prestígio. Sobrevive à Reconvocação. */
+  insignias: number;
+  reconvocacoes: number;
+  /** Árvore paga em Ouro. Zera ao reconvocar. */
+  talentos: Talentos;
+  /** Árvore paga em Insígnia. Sobrevive ao reset. */
+  reliquias: Reliquias;
+  torre: { andar: number; maiorAndar: number };
+  masmorra: { dia: number; usadas: number };
   /** Um loadout de seis slots por papel. */
   equipamento: Record<Papel, Loadout>;
 
@@ -99,6 +115,12 @@ export function novoJogo(agoraMs: number, semente = 1): GameState {
     time: [...TIME_INICIAL],
     fragmentos: {},
     gacha: { desdeLendario: 0, desdeCartaDeEscolha: 0, cartasDeEscolha: 0 },
+    insignias: 0,
+    reconvocacoes: 0,
+    talentos: talentosIniciais(),
+    reliquias: reliquiasIniciais(),
+    torre: { andar: 1, maiorAndar: 0 },
+    masmorra: { dia: 0, usadas: 0 },
     equipamento: equipamentoInicial(),
     stageAtual: 1,
     stageMaximo: 1,

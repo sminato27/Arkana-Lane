@@ -3,6 +3,7 @@ import { faccaoInimigaDoStage, timeDoJogador, type GameState } from './GameState
 import { ehStageDeChefe, ouroPorMinuto } from '../systems/progression.ts';
 import { montarEsquadraoInimigo, montarTimeDoJogador } from '../systems/campeoes.ts';
 import { nivelDeRessonancia } from '../systems/ressonancia.ts';
+import { bonusDePoder, multiplicadorAfk, multiplicadorDeOuro } from '../systems/talentos.ts';
 import { iniciarBatalha, passoDeBatalha, PASSO_MS } from '../systems/combate.ts';
 
 /**
@@ -16,7 +17,7 @@ import { iniciarBatalha, passoDeBatalha, PASSO_MS } from '../systems/combate.ts'
 export function tick(estado: GameState, dtMs: number): GameState {
   if (dtMs <= 0) return estado;
 
-  acumularOuro(estado, dtMs, 1);
+  acumularOuro(estado, dtMs, multiplicadorAfk(estado));
   estado.estatisticas.msJogados += dtMs;
 
   avancarBatalha(estado, dtMs);
@@ -24,7 +25,8 @@ export function tick(estado: GameState, dtMs: number): GameState {
 }
 
 export function acumularOuro(estado: GameState, dtMs: number, taxa: number): number {
-  const ganho = ouroPorMinuto(estado.stageMaximo) * (dtMs / 60_000) * taxa;
+  const ganho =
+    ouroPorMinuto(estado.stageMaximo) * (dtMs / 60_000) * taxa * multiplicadorDeOuro(estado);
   estado.moedas.ouro += ganho;
   estado.estatisticas.ouroTotalGanho += ganho;
   return ganho;
@@ -44,6 +46,7 @@ function garantirBatalha(estado: GameState): void {
     montarTimeDoJogador(timeDoJogador(estado), {
       nivelRessonancia: nivelDeRessonancia(estado.colecao),
       equipamento: estado.equipamento,
+      bonusExtra: bonusDePoder(estado),
     }),
     montarEsquadraoInimigo(estado.stageAtual, estado.faccaoDoStage, ehChefe),
   );

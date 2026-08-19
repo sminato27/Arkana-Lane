@@ -1,6 +1,7 @@
 import { acumularOuro } from './tick.ts';
 import type { GameState } from './GameState.ts';
 import { calcularGanhoOffline } from '../systems/income.ts';
+import { multiplicadorAfk, multiplicadorDeOuro } from '../systems/talentos.ts';
 
 export interface RelatorioDeRetorno {
   msCreditados: number;
@@ -23,10 +24,17 @@ export function retornarDoOffline(estado: GameState, agoraMs: number): Relatorio
   const suspeito = agoraMs < estado.catracaRelogioMs || agoraMs < estado.ultimaPresencaMs;
   const decorrido = suspeito ? 0 : agoraMs - estado.ultimaPresencaMs;
 
-  const ganho = calcularGanhoOffline(decorrido, estado.stageMaximo, {
+  const bruto = calcularGanhoOffline(decorrido, estado.stageMaximo, {
     upgradesDeTaxa: estado.upgradesDeTaxaOffline,
     temAssinatura: estado.temAssinatura,
   });
+
+  // Os mesmos multiplicadores do jogo aberto valem aqui. Se divergissem, o
+  // jogador veria dois números diferentes para a mesma hora de jogo.
+  const ganho = {
+    ...bruto,
+    ouro: bruto.ouro * multiplicadorDeOuro(estado) * multiplicadorAfk(estado),
+  };
 
   estado.moedas.ouro += ganho.ouro;
   estado.estatisticas.ouroTotalGanho += ganho.ouro;

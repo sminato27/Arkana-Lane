@@ -14,6 +14,11 @@ function montar(preparar?: (e: GameState) => void) {
   preparar?.(estado);
 
   const ui = new Interface(raiz, {
+    aoComprarTalento: () => {},
+    aoComprarReliquia: () => {},
+    aoReconvocar: () => {},
+    aoTentarAndar: () => {},
+    aoTentarMasmorra: () => {},
     aoSubirNivel: () => {},
     aoSubirTudo: () => {},
     aoSubirEstrela: (id) => {
@@ -38,6 +43,7 @@ function montar(preparar?: (e: GameState) => void) {
     },
   });
 
+
   ui.aoTrocarAba = () => ui.atualizar(estado);
   ui.atualizar(estado);
 
@@ -53,9 +59,9 @@ beforeEach(() => {
 });
 
 describe('navegacao entre abas', () => {
-  it('as quatro abas existem e a batalha comeca ativa', () => {
+  it('as seis abas existem e a batalha comeca ativa', () => {
     const { raiz } = montar();
-    expect(raiz.querySelectorAll('[data-aba]')).toHaveLength(4);
+    expect(raiz.querySelectorAll('[data-aba]')).toHaveLength(6);
     expect(raiz.querySelector('[data-aba="batalha"]')!.classList.contains('ativa')).toBe(true);
   });
 

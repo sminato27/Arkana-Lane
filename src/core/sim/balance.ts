@@ -172,6 +172,32 @@ export const EQUIPAMENTO = {
   niveisPorTier: 10,
 } as const;
 
+export const TALENTOS = {
+  /**
+   * Árvore da conta: o sorvedouro de Ouro que nunca acaba.
+   *
+   * Sem ela o Ouro de fim de jogo perde sentido, porque o teto de nível segura
+   * os campeões e o equipamento tem o teto do stage. Aqui não há teto — só o
+   * custo, que cresce mais rápido que o ganho.
+   */
+  custoBase: 500,
+  crescimentoCusto: 1.12,
+} as const;
+
+export const RELIQUIAS = {
+  /** Compradas com Insígnia e sobrevivem à Reconvocação. */
+  custoBase: 1,
+  crescimentoCusto: 1.35,
+} as const;
+
+export const MASMORRA = {
+  tentativasPorDia: 3,
+  /** Dificuldade relativa ao maior stage alcançado. */
+  fatorDeStage: 0.8,
+  /** Multiplicador da recompensa do dia sobre uma coleta AFK de uma hora. */
+  multiplicadorRecompensa: 2.5,
+} as const;
+
 export const RECOMPENSAS = {
   /**
    * Faucet provisório de Pergaminho e Gema.
