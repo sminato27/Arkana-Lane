@@ -1,0 +1,115 @@
+/**
+ * TODA constante de tuning do jogo vive neste arquivo.
+ *
+ * A razao e simples: balancear um idle e um processo iterativo de centenas de
+ * ajustes pequenos. Se as constantes estiverem espalhadas pelo codigo, cada
+ * ajuste vira uma cacada. Aqui, um diff neste arquivo e o registro completo de
+ * uma mudanca de balanceamento.
+ *
+ * Os valores sao pontos de partida derivados de benchmarks do genero, nao dogma.
+ * Ver secao 15 do GDD para como afina-los.
+ */
+
+export const CURVA = {
+  /** Poder do inimigo no stage 1. */
+  poderBase: 100,
+  /** Crescimento do inimigo por stage, ate o ponto de desaceleracao. */
+  crescimentoInimigo: 1.14,
+  /**
+   * Crescimento depois da desaceleracao. Sem essa quebra, a parede fica
+   * intransponivel antes do primeiro prestigio e o jogador desiste.
+   */
+  crescimentoInimigoTardio: 1.09,
+  /** Stage em que a curva do inimigo desacelera. */
+  stageDesaceleracao: 100,
+
+  /** Ouro por minuto no stage 1. */
+  ouroBase: 12,
+  /**
+   * Crescimento da producao por stage. Fica ABAIXO do crescimento do inimigo de
+   * proposito: a diferenca entre os dois expoentes e o que gera a parede.
+   */
+  crescimentoOuro: 1.13,
+
+  /** Crescimento do custo de cada nivel de campeao. */
+  crescimentoCustoNivel: 1.11,
+} as const;
+
+export const COMBATE = {
+  /** Duracao maxima de uma batalha. Estourou, e derrota -- e o teste de dano. */
+  duracaoMaximaMs: 60_000,
+  /** Multiplicador de poder de um chefe sobre o stage normal. */
+  multiplicadorChefe: 3,
+  /** Stages de chefe dentro de cada capitulo de 20. */
+  stagesDeChefe: [5, 10, 15, 20],
+  /** Ondas por stage normal. */
+  ondasPorStage: 3,
+
+  /** Vantagem de faccao: dano causado a mais. */
+  bonusCounterDano: 0.15,
+  /** Vantagem de faccao: dano recebido a menos. */
+  reducaoCounterDano: 0.15,
+  /**
+   * Bonus por quantidade de campeoes da mesma faccao no time.
+   * O valor de 5 precisa COMPETIR com o counter -- e isso que faz o jogador
+   * querer um time por faccao, ou seja, colecionar cinco vezes mais.
+   */
+  bonusFaccao: { 3: 0.10, 4: 0.16, 5: 0.25 },
+
+  /** Energia necessaria para a ultimate. */
+  energiaUltimate: 100,
+  energiaPorAtaqueDado: 10,
+  energiaPorDanoRecebido: 5,
+} as const;
+
+export const OFFLINE = {
+  /** Teto de acumulo, em milissegundos. */
+  capBaseMs: 12 * 60 * 60 * 1000,
+  capMaximoMs: 24 * 60 * 60 * 1000,
+
+  /**
+   * Taxa offline em relacao ao ativo.
+   *
+   * A escada existe para neutralizar o efeito colateral classico: se ficar
+   * offline custa caro, o jogador deixa o celular ligado a noite toda e depois
+   * culpa o jogo pela bateria. Aqui os upgrades em Ouro levam quase ate o topo,
+   * e a assinatura fecha o resto.
+   */
+  taxaBase: 0.60,
+  taxaMaximaPorUpgrade: 0.85,
+  taxaComAssinatura: 1.0,
+} as const;
+
+export const PRESTIGIO = {
+  /** Stage em que a Reconvocacao destrava. ~45-60 min na primeira corrida. */
+  stageDestrava: 40,
+  /** Insignias = floor(fator * (stageMax / stageDestrava) ^ expoente) */
+  fator: 20,
+  expoente: 0.6,
+} as const;
+
+export const GACHA = {
+  /** Taxas por raridade. Precisam somar 1. */
+  taxas: { comum: 0.55, raro: 0.33, epico: 0.10, lendario: 0.02 },
+  /** Pity duro: Lendario garantido neste pull. Reseta ao sair um Lendario. */
+  pityLendario: 60,
+  /** Pity de escolha: uma Carta de Escolha a cada N pulls. Nunca reseta sozinho. */
+  pityEscolha: 100,
+  /** Uma invocacao de dez garante ao menos um Epico. */
+  pullsPorMulti: 10,
+  /** Fragmentos devolvidos por duplicata. Nenhum pull e lixo. */
+  fragmentosPorDuplicata: { comum: 1, raro: 3, epico: 10, lendario: 30 },
+  /** Fragmentos para subir cada estrela, de 1 a 5. */
+  custoEstrela: [20, 40, 80, 160],
+  /** Ganho de atributos por estrela. */
+  bonusPorEstrela: 0.12,
+} as const;
+
+export const TORRE = {
+  /**
+   * A torre cresce mais rapido que a campanha de proposito: ela e a parede
+   * OPCIONAL. Travou na campanha, o jogador empurra a torre, e vice-versa.
+   */
+  crescimentoPorAndar: 1.18,
+  bauACadaAndares: 10,
+} as const;

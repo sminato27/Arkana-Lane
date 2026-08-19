@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+*.local
+.DS_Store
+android/
+ios/
+.env
+.env.*
+!.env.example
