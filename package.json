@@ -1,9 +1,9 @@
 {
-  "name": "yidle",
+  "name": "arkana-lane",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Idle RPG de colecao de campeoes, com clima de MOBA e IP original.",
+  "description": "Arkana Lane — idle RPG de colecao de campeoes com clima de MOBA e IP original.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

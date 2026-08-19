@@ -21,7 +21,7 @@ const coletaDeDozeHoras = calcularGanhoOffline(12 * HORA, 25, {
 
 app.innerHTML = `
   <div>
-    <h1 style="margin:0 0 8px;font-size:2rem;letter-spacing:-.02em">Yidle</h1>
+    <h1 style="margin:0 0 8px;font-size:2rem;letter-spacing:-.02em">Arkana Lane</h1>
     <p style="margin:0 0 28px;color:#8b93a8">Fase 0 &mdash; simulacao pura no ar.</p>
     <dl style="display:grid;grid-template-columns:auto auto;gap:8px 20px;
                font-family:ui-monospace,monospace;font-size:14px;margin:0;text-align:left">
