@@ -72,7 +72,7 @@
  */
 .arena .campo {
   pointer-events: none;
-  top: 20%;
+  top: var(--chao-de, 20%);
   bottom: 3%;
 }
 

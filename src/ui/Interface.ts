@@ -597,6 +597,7 @@ export class Interface {
       const fundo = fundoDe(cenario.id);
       const ceu = this.elArena.querySelector<HTMLElement>('.ceu')!;
       this.elArena.classList.toggle('pintada', fundo !== null);
+      this.elArena.style.setProperty('--chao-de', `${cenario.chaoDe}%`);
       ceu.style.cssText = fundo
         ? `background-image:url(${fundo});background-size:100% 100%;background-repeat:no-repeat`
         : `background:${cenario.ceu}`;
