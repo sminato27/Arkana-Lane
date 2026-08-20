@@ -11,14 +11,20 @@ function montar() {
   const estado = novoJogo(0);
 
   const ui = new Interface(raiz, {
-    aoResgatarMarco: () => {},
-    aoResgatarConquista: () => {},
-    aoResgatarLogin: () => {},
+    aoDispararUltimate: () => {},
     aoComprarTalento: () => {},
     aoComprarReliquia: () => {},
     aoReconvocar: () => {},
     aoTentarAndar: () => {},
     aoTentarMasmorra: () => {},
+    aoResgatarMarco: () => {},
+    aoResgatarConquista: () => {},
+    aoResgatarLogin: () => {},
+    aoInvocar: () => {},
+    aoSubirEstrela: () => {},
+    aoEscalar: () => {},
+    aoSubirSlot: () => {},
+    aoSubirLoadout: () => {},
     aoSubirNivel: (i) => {
       subirNivel(estado, i);
       ui.atualizar(estado);
@@ -27,61 +33,84 @@ function montar() {
       subirTudoQuePuder(estado);
       ui.atualizar(estado);
     },
-    aoInvocar: () => {},
-    aoSubirEstrela: () => {},
-    aoEscalar: () => {},
-    aoSubirSlot: () => {},
-    aoSubirLoadout: () => {},
   });
-  ui.aoTrocarAba = () => ui.atualizar(estado);
 
+  ui.aoTrocarAba = () => ui.atualizar(estado);
   ui.atualizar(estado);
-  return { raiz, estado, ui };
+
+  /** O painel de níveis mora na folha de campeões desde o redesenho da tela. */
+  const abrirNiveis = () =>
+    raiz.querySelector<HTMLButtonElement>('[data-aba="campeoes"]')!.click();
+
+  return { raiz, estado, ui, abrirNiveis };
 }
 
 beforeEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('a interface sobe', () => {
-  it('desenha as seis regioes principais', () => {
+describe('a tela de batalha', () => {
+  it('a arena ocupa a tela e nao e uma aba', () => {
     const { raiz } = montar();
-    expect(raiz.querySelector('.moedas')).not.toBeNull();
-    expect(raiz.querySelector('.stage')).not.toBeNull();
     expect(raiz.querySelector('.arena')).not.toBeNull();
-    expect(raiz.querySelector('.campeoes')).not.toBeNull();
-    expect(raiz.querySelectorAll('.campeao')).toHaveLength(5);
+    expect(raiz.querySelector('[data-aba="batalha"]')).toBeNull();
+    expect(raiz.querySelector('.time-barra')).not.toBeNull();
   });
 
-  it('mostra o time inteiro pelo nome', () => {
+  it('a folha comeca fechada, com a arena inteira a vista', () => {
     const { raiz } = montar();
-    const texto = raiz.querySelector('.campeoes')!.textContent!;
+    expect(raiz.querySelector<HTMLElement>('.folha')!.hidden).toBe(true);
+  });
+
+  it('a barra do time mostra os cinco campeoes pelo nome', () => {
+    const { raiz } = montar();
+    const texto = raiz.querySelector('.time-barra')!.textContent!;
     for (const nome of ['Valmyr', 'Nyxara', 'Yggren', 'Vexil', 'Anvara']) {
       expect(texto).toContain(nome);
     }
+    expect(raiz.querySelectorAll('.card-time')).toHaveLength(5);
   });
 
-  it('desenha as duas formacoes assim que a batalha comeca', () => {
+  it('posiciona os dois lados no campo assim que a batalha comeca', () => {
     const { raiz, estado, ui } = montar();
     tick(estado, 100);
     ui.atualizar(estado);
 
-    expect(raiz.querySelectorAll('.lado.jogador .unidade')).toHaveLength(5);
-    expect(raiz.querySelectorAll('.lado.inimigo .unidade').length).toBeGreaterThan(0);
+    const lutadores = [...raiz.querySelectorAll<HTMLElement>('.campo .lutador')];
+    expect(lutadores.length).toBeGreaterThanOrEqual(6);
+
+    // Jogador ancorado pela esquerda, inimigo pela direita: é o que faz os dois
+    // lados se encararem em vez de virarem uma fila.
+    expect(lutadores.filter((l) => l.style.left !== '')).toHaveLength(5);
+    expect(lutadores.filter((l) => l.style.right !== '').length).toBeGreaterThan(0);
+  });
+
+  it('a formacao escalona a profundidade em vez de empilhar todo mundo', () => {
+    const { raiz, estado, ui } = montar();
+    tick(estado, 100);
+    ui.atualizar(estado);
+
+    const alturas = [...raiz.querySelectorAll<HTMLElement>('.campo .lutador')].map(
+      (l) => l.style.top,
+    );
+    expect(new Set(alturas).size).toBeGreaterThan(2);
   });
 });
 
-describe('o botao de subir nivel funciona de verdade', () => {
+describe('o painel de niveis, dentro da folha de campeoes', () => {
   it('comeca desabilitado, porque o jogador ainda nao tem ouro', () => {
-    const { raiz } = montar();
-    const botao = raiz.querySelector<HTMLButtonElement>('[data-subir="0"]')!;
-    expect(botao.hasAttribute('disabled')).toBe(true);
+    const { raiz, abrirNiveis } = montar();
+    abrirNiveis();
+    expect(
+      raiz.querySelector<HTMLButtonElement>('[data-subir="0"]')!.hasAttribute('disabled'),
+    ).toBe(true);
   });
 
   it('habilita quando o ouro chega e o clique sobe o nivel', () => {
-    const { raiz, estado, ui } = montar();
+    const { raiz, estado, ui, abrirNiveis } = montar();
     estado.moedas.ouro = 10_000;
     ui.atualizar(estado);
+    abrirNiveis();
 
     const botao = raiz.querySelector<HTMLButtonElement>('[data-subir="0"]')!;
     expect(botao.hasAttribute('disabled')).toBe(false);
@@ -93,12 +122,11 @@ describe('o botao de subir nivel funciona de verdade', () => {
   });
 
   it('o clique continua funcionando depois do painel ser redesenhado', () => {
-    const { raiz, estado, ui } = montar();
+    const { raiz, estado, ui, abrirNiveis } = montar();
     estado.moedas.ouro = 100_000;
     ui.atualizar(estado);
+    abrirNiveis();
 
-    // A delegacao de evento existe justamente para isto: o painel e reconstruido
-    // a cada mudanca, e um listener por botao se perderia no caminho.
     for (let i = 0; i < 5; i++) {
       raiz.querySelector<HTMLButtonElement>('[data-subir="0"]')!.click();
     }
@@ -106,9 +134,10 @@ describe('o botao de subir nivel funciona de verdade', () => {
   });
 
   it('subir tudo gasta o ouro em varios campeoes', () => {
-    const { raiz, estado, ui } = montar();
+    const { raiz, estado, ui, abrirNiveis } = montar();
     estado.moedas.ouro = 50_000;
     ui.atualizar(estado);
+    abrirNiveis();
 
     raiz.querySelector<HTMLButtonElement>('[data-subir-tudo]')!.click();
 
@@ -117,7 +146,8 @@ describe('o botao de subir nivel funciona de verdade', () => {
   });
 
   it('clicar num botao desabilitado nao faz nada', () => {
-    const { raiz, estado } = montar();
+    const { raiz, estado, abrirNiveis } = montar();
+    abrirNiveis();
     const antes = estado.colecao[estado.time[0]!]!.nivel;
     raiz.querySelector<HTMLButtonElement>('[data-subir="0"]')!.click();
     expect(estado.colecao[estado.time[0]!]!.nivel).toBe(antes);
@@ -137,7 +167,6 @@ describe('tela de retorno do offline', () => {
     );
 
     const aviso = document.querySelector('.retorno')!;
-    expect(aviso).not.toBeNull();
     expect(aviso.textContent).toContain('12.3K');
     expect(aviso.textContent).toContain('4 h');
 
@@ -167,23 +196,38 @@ describe('tela de retorno do offline', () => {
   });
 });
 
-describe('a interface acompanha uma sessao de jogo', () => {
+describe('a arena acompanha a sessao', () => {
   it('reflete o avanco de stage depois de alguns minutos', () => {
     const { raiz, estado, ui } = montar();
     for (let t = 0; t < 3 * 60 * 1000; t += 100) tick(estado, 100);
     ui.atualizar(estado);
 
     expect(estado.stageMaximo).toBeGreaterThan(1);
-    expect(raiz.querySelector('.stage')!.textContent).toContain(`Stage ${estado.stageAtual}`);
+    expect(raiz.querySelector('.cabecalho-arena')!.textContent).toContain(
+      `Stage ${estado.stageAtual}`,
+    );
   });
 
-  it('marca o stage de chefe na tela', () => {
+  it('o chefe entra sozinho no campo', () => {
     const { raiz, estado, ui } = montar();
     estado.stageAtual = 5;
     tick(estado, 100);
     ui.atualizar(estado);
 
-    expect(raiz.querySelector('.selo.chefe')).not.toBeNull();
-    expect(raiz.querySelectorAll('.lado.inimigo .unidade')).toHaveLength(1);
+    const inimigos = [...raiz.querySelectorAll<HTMLElement>('.campo .lutador')].filter(
+      (l) => l.style.right !== '',
+    );
+    expect(inimigos).toHaveLength(1);
+  });
+
+  it('o cenario muda de capitulo em capitulo, e nao e sempre o mesmo lugar', () => {
+    const { raiz, estado, ui } = montar();
+    const primeiro = raiz.querySelector('.lugar')!.textContent;
+
+    estado.stageAtual = 25;
+    ui.invalidar();
+    ui.atualizar(estado);
+
+    expect(raiz.querySelector('.lugar')!.textContent).not.toBe(primeiro);
   });
 });

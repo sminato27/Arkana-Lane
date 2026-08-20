@@ -15,6 +15,7 @@ function montar(preparar?: (e: GameState) => void) {
   preparar?.(estado);
 
   const ui = new Interface(raiz, {
+    aoDispararUltimate: () => {},
     aoResgatarMarco: () => {},
     aoResgatarConquista: () => {},
     aoResgatarLogin: () => {},
@@ -246,7 +247,7 @@ describe('todas as seis abas juntas', () => {
       e.insignias = 100;
       e.moedas.pergaminho = 20;
     });
-    const abas = ['batalha', 'campeoes', 'invocar', 'equipar', 'poder', 'modos'];
+    const abas = ['campeoes', 'invocar', 'equipar', 'poder', 'modos', 'diario'];
 
     expect(() => {
       for (let volta = 0; volta < 18; volta++) {

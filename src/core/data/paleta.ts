@@ -68,9 +68,17 @@ export function hexParaRgb(hex: string): [number, number, number] {
  * a facção deixa de se ler pela cor — que é justamente o trabalho que a cor tem
  * neste jogo.
  */
-export function coresPara(faccao?: keyof typeof RAMPA_POR_FACCAO): readonly string[] {
+export function coresPara(
+  faccao?: keyof typeof RAMPA_POR_FACCAO,
+  secundaria?: keyof typeof RAMPA_POR_FACCAO,
+): readonly string[] {
   if (!faccao) return PALETA;
-  return [...NEUTROS, ...RAMPA_POR_FACCAO[faccao], ...ARCANO];
+  return [
+    ...NEUTROS,
+    ...RAMPA_POR_FACCAO[faccao],
+    ...(secundaria ? RAMPA_POR_FACCAO[secundaria] : []),
+    ...ARCANO,
+  ];
 }
 
 /**
@@ -84,8 +92,9 @@ export function corMaisProxima(
   g: number,
   b: number,
   faccao?: keyof typeof RAMPA_POR_FACCAO,
+  secundaria?: keyof typeof RAMPA_POR_FACCAO,
 ): string {
-  const candidatas = coresPara(faccao);
+  const candidatas = coresPara(faccao, secundaria);
   let melhor = 0;
   let menorDistancia = Infinity;
 

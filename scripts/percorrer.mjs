@@ -5,7 +5,7 @@ import { firefox } from 'playwright';
 
 const URL = process.argv[2] ?? 'http://localhost:5210/';
 const SAIDA = process.argv[3] ?? 'tmp-prints';
-const ABAS = ['batalha', 'campeoes', 'invocar', 'equipar', 'poder', 'modos', 'diario'];
+const ABAS = ['campeoes', 'invocar', 'equipar', 'poder', 'modos', 'diario'];
 
 const navegador = await firefox.launch();
 const pagina = await navegador.newPage({ viewport: { width: 412, height: 892 } });
@@ -60,10 +60,14 @@ for (const aba of ABAS) {
   relatorio.push({ aba, ...medida });
 }
 
-// Volta para a primeira aba clicando: prova que a navegação sobrevive à volta.
-await pagina.click('[data-aba="batalha"]');
+// Tocar na aba aberta fecha a folha: a arena precisa voltar inteira, com os
+// lutadores em campo. É o caminho de volta que o jogador usa o tempo todo.
+await pagina.click(`[data-aba="${ABAS[ABAS.length - 1]}"]`);
 await pagina.waitForTimeout(400);
-const voltou = (await pagina.locator('.arena').count()) > 0;
+const voltou =
+  (await pagina.locator('.folha[hidden]').count()) > 0 &&
+  (await pagina.locator('.campo .lutador').count()) >= 5;
+await pagina.screenshot({ path: `${SAIDA}/arena-limpa.png` });
 
 console.log(JSON.stringify({ relatorio, voltou, erros }, null, 2));
 await navegador.close();

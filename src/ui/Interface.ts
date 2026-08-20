@@ -13,6 +13,8 @@ import { ondasDoStage } from '../core/sim/tick.ts';
 import { nivelDeRessonancia } from '../core/systems/ressonancia.ts';
 import { buscarCampeao } from '../core/data/campeoes.ts';
 import { spriteDe } from './sprites.ts';
+import { posicionar, posicaoDeChefe } from './formacao.ts';
+import { cenarioDoStage } from './cenario.ts';
 import { COMBATE, PRESTIGIO } from '../core/sim/balance.ts';
 import {
   custoDaReliquia,
@@ -77,7 +79,7 @@ const CORES_RARIDADE: Record<string, string> = {
   lendario: 'var(--ouro)',
 };
 
-export type Aba = 'batalha' | 'campeoes' | 'invocar' | 'equipar' | 'poder' | 'modos' | 'diario';
+export type Aba = 'campeoes' | 'invocar' | 'equipar' | 'poder' | 'modos' | 'diario';
 
 export interface Callbacks {
   aoSubirNivel: (indice: number) => void;
@@ -95,6 +97,7 @@ export interface Callbacks {
   aoResgatarMarco: (indice: number) => void;
   aoResgatarConquista: (id: string) => void;
   aoResgatarLogin: () => void;
+  aoDispararUltimate: (indice: number) => void;
 }
 
 const estrelas = (n: number) => '★'.repeat(n) + '☆'.repeat(Math.max(0, ESTRELAS_MAXIMAS - n));
@@ -127,7 +130,8 @@ export class Interface {
   private readonly raiz: HTMLElement;
   private readonly callbacks: Callbacks;
 
-  private aba: Aba = 'batalha';
+  /** Nenhuma aba aberta significa arena limpa, sem folha por cima. */
+  private aba: Aba | null = null;
   private papelAberto: Papel = 'guardiao';
   private escalando: number | null = null;
   private assinaturas = new Map<string, string>();
@@ -135,6 +139,10 @@ export class Interface {
   private elMoedas!: HTMLElement;
   private elAbas!: HTMLElement;
   private elPainel!: HTMLElement;
+  private elArena!: HTMLElement;
+  private elCampo!: HTMLElement;
+  private elTimeBarra!: HTMLElement;
+  private elFolha!: HTMLElement;
 
   constructor(raiz: HTMLElement, callbacks: Callbacks) {
     this.raiz = raiz;
@@ -143,19 +151,41 @@ export class Interface {
   }
 
   private montarEsqueleto(): void {
+    // A arena é a tela: fica sempre montada, no fundo, e a luta continua
+    // rodando atrás de qualquer menu. Os menus sobem por baixo numa folha.
     this.raiz.innerHTML = `
       <div class="moedas"></div>
-      <div class="painel"></div>
+      <div class="arena">
+        <div class="ceu"></div>
+        <div class="chao"></div>
+        <div class="bruma"></div>
+        <div class="campo"></div>
+        <div class="cabecalho-arena"></div>
+      </div>
+      <div class="time-barra"></div>
       <nav class="abas"></nav>
+      <div class="folha" hidden>
+        <button class="fechar-folha" data-fechar-folha aria-label="Fechar">▾</button>
+        <div class="painel"></div>
+      </div>
     `;
 
     this.elMoedas = this.raiz.querySelector('.moedas')!;
     this.elPainel = this.raiz.querySelector('.painel')!;
     this.elAbas = this.raiz.querySelector('.abas')!;
+    this.elArena = this.raiz.querySelector('.arena')!;
+    this.elCampo = this.raiz.querySelector('.campo')!;
+    this.elTimeBarra = this.raiz.querySelector('.time-barra')!;
+    this.elTimeBarra.addEventListener('click', (e) => this.tratarClique(e));
+    this.elFolha = this.raiz.querySelector('.folha')!;
+
+    this.elFolha.addEventListener('click', (e) => {
+      const alvo = e.target as HTMLElement;
+      if (alvo.closest('[data-fechar-folha]') || alvo === this.elFolha) this.fecharFolha();
+    });
 
     this.elAbas.innerHTML = (
       [
-        ['batalha', 'Batalha'],
         ['campeoes', 'Campeões'],
         ['invocar', 'Invocar'],
         ['equipar', 'Equipar'],
@@ -169,10 +199,12 @@ export class Interface {
 
     // Delegação: um listener por região, não um por botão. Os painéis são
     // reconstruídos a cada mudança, e listeners individuais se perderiam.
+    // Tocar na aba aberta fecha a folha e devolve a arena inteira ao jogador.
     this.elAbas.addEventListener('click', (e) => {
       const alvo = (e.target as HTMLElement).closest<HTMLElement>('[data-aba]');
       if (!alvo) return;
-      this.aba = alvo.dataset['aba'] as Aba;
+      const escolhida = alvo.dataset['aba'] as Aba;
+      this.aba = this.aba === escolhida ? null : escolhida;
       this.escalando = null;
       this.assinaturas.clear();
       this.aoTrocarAba?.();
@@ -216,6 +248,9 @@ export class Interface {
     if (d['marco'] !== undefined) return this.callbacks.aoResgatarMarco(Number(d['marco']));
     if (d['conquista'] !== undefined) return this.callbacks.aoResgatarConquista(d['conquista']);
     if (d['login'] !== undefined) return this.callbacks.aoResgatarLogin();
+    if (d['ultimate'] !== undefined) {
+      return this.callbacks.aoDispararUltimate(Number(d['ultimate']));
+    }
     if (d['papel'] !== undefined) {
       this.papelAberto = d['papel'] as Papel;
       this.assinaturas.clear();
@@ -242,13 +277,26 @@ export class Interface {
     alvo.innerHTML = html();
   }
 
+  fecharFolha(): void {
+    this.aba = null;
+    this.escalando = null;
+    this.assinaturas.clear();
+    this.aoTrocarAba?.();
+  }
+
   atualizar(estado: GameState): void {
     this.desenharMoedas(estado);
     this.desenharAbas();
 
+    // A arena e a barra de time são a tela. Continuam vivas atrás da folha,
+    // porque a luta não para quando o jogador abre um menu.
+    this.desenharArena(estado);
+    this.desenharTimeBarra(estado);
+
+    this.elFolha.hidden = this.aba === null;
+    if (this.aba === null) return;
+
     switch (this.aba) {
-      case 'batalha':
-        return this.desenharBatalha(estado);
       case 'campeoes':
         return this.desenharCampeoes(estado);
       case 'invocar':
@@ -521,76 +569,128 @@ export class Interface {
     }
   }
 
-  // ---------------------------------------------------------------- batalha
+  // ------------------------------------------------------------------ arena
 
-  private desenharBatalha(estado: GameState): void {
+  private desenharArena(estado: GameState): void {
+    const cenario = cenarioDoStage(estado.stageAtual);
     const chefe = ehStageDeChefe(estado.stageAtual);
-    const total = ondasDoStage(estado.stageAtual);
-    const faccao = estado.faccaoDoStage;
-    const b = estado.batalha;
 
-    if (this.assinaturas.get('estrutura-batalha') !== 'v1') {
-      this.assinaturas.set('estrutura-batalha', 'v1');
-      this.assinaturas.delete('cabecalho');
-      this.assinaturas.delete('timeBatalha');
-      // Arena horizontal dentro da tela em retrato: seu time à esquerda olhando
-      // para a direita, inimigos à direita olhando para a esquerda. Numa arena
-      // vertical, para os dois lados se encararem, os seus campeões teriam que
-      // ficar de costas para você.
-      this.elPainel.innerHTML = `
-        <div class="stage"></div>
-        <div class="arena">
-          <div class="lado jogador"></div>
-          <div class="divisor"><span>VS</span></div>
-          <div class="lado inimigo"></div>
-        </div>
-        <div class="campeoes"></div>
-      `;
+    // O cenário muda de capítulo em capítulo. É o que separa campanha de idle
+    // genérico: passar um chefe muda o lugar onde se luta, e o jogador vê que
+    // andou em vez de olhar sempre o mesmo fundo.
+    this.trocar(
+      'cenario',
+      cenario.nome,
+      () => '',
+      this.elArena.querySelector('.ceu')!,
+    );
+    if (this.assinaturas.get('cenario-aplicado') !== cenario.nome) {
+      this.assinaturas.set('cenario-aplicado', cenario.nome);
+      this.elArena.querySelector<HTMLElement>('.ceu')!.style.background = cenario.ceu;
+      this.elArena.querySelector<HTMLElement>('.chao')!.style.background = cenario.chao;
+      this.elArena.querySelector<HTMLElement>('.bruma')!.style.background = cenario.bruma;
     }
 
     this.trocar(
-      'cabecalho',
-      `${estado.stageAtual}|${estado.ondaAtual}|${estado.estatisticas.batalhasVencidas}`,
+      'cabecalho-arena',
+      `${estado.stageAtual}|${estado.ondaAtual}|${cenario.nome}`,
       () => `
-        <div>
-          <div class="titulo">Stage ${estado.stageAtual}</div>
-          <div class="sub">${chefe ? 'Guardião do Portal' : `Onda ${estado.ondaAtual} de ${total}`}
-            &middot; ${estado.estatisticas.batalhasVencidas} vitórias</div>
-        </div>
-        <div style="display:flex;gap:6px">
-          ${chefe ? '<span class="selo chefe">Chefe</span>' : ''}
-          <span class="selo faccao-${faccao}">${NOMES_FACCAO[faccao]}</span>
-        </div>
-      `,
-      this.elPainel.querySelector('.stage')!,
+        <div class="lugar">${cenario.nome}</div>
+        <div class="stage-linha">
+          <strong>Stage ${estado.stageAtual}</strong>
+          <span>${chefe ? 'Guardião do Portal' : `Onda ${estado.ondaAtual} de ${ondasDoStage(estado.stageAtual)}`}</span>
+          <span class="selo faccao-${estado.faccaoDoStage}">${NOMES_FACCAO[estado.faccaoDoStage]}</span>
+        </div>`,
+      this.elArena.querySelector('.cabecalho-arena')!,
     );
 
-    const inimigos = this.elPainel.querySelector<HTMLElement>('.lado.inimigo')!;
-    const jogador = this.elPainel.querySelector<HTMLElement>('.lado.jogador')!;
-    inimigos.innerHTML = b ? b.inimigos.map((c) => this.unidade(c)).join('') : '';
-    jogador.innerHTML = b ? b.jogador.map((c) => this.unidade(c)).join('') : '';
+    const b = estado.batalha;
+    if (!b) {
+      this.elCampo.innerHTML = '';
+      return;
+    }
 
-    this.desenharPainelDeNivel(estado);
+    this.elCampo.innerHTML = [
+      ...this.posicionarLado(b.jogador, 'jogador'),
+      ...this.posicionarLado(b.inimigos, 'inimigo'),
+    ].join('');
   }
 
-  private unidade(c: Combatente): string {
-    const vida = Math.max(0, Math.min(1, c.hp / c.atributos.hp));
-    const energia = c.energia / COMBATE.energiaUltimate;
-    const morto = c.hp <= 0;
-    const pronto = !morto && c.energia >= COMBATE.energiaUltimate;
+  /** Coloca um lado no campo, espelhando quando é o inimigo. */
+  private posicionarLado(unidades: Combatente[], lado: 'jogador' | 'inimigo'): string[] {
+    const posicoes =
+      unidades.length === 1
+        ? [posicaoDeChefe()]
+        : posicionar(unidades.map((u) => u.linha));
 
-    return `
-      <div class="unidade${morto ? ' morto' : ''}${pronto ? ' pronto' : ''}">
-        ${retrato(c.id, c.faccao, c.nome, 'em-arena', c.lado === 'inimigo')}
-        <div class="corpo">
-          <div class="nome">${c.nome}</div>
-          <div class="barra"><i style="width:${(vida * 100).toFixed(1)}%"></i></div>
-          <div class="barra energia"><i style="width:${(energia * 100).toFixed(1)}%"></i></div>
-        </div>
-      </div>
-    `;
+    return unidades.map((c, i) => {
+      const p = posicoes[i] ?? posicaoDeChefe();
+      const borda = lado === 'jogador' ? `left:${p.x}%` : `right:${p.x}%`;
+      const morto = c.hp <= 0;
+      const pronto = !morto && c.energia >= COMBATE.energiaUltimate;
+      const vida = Math.max(0, Math.min(1, c.hp / c.atributos.hp));
+
+      return `
+        <div class="lutador${morto ? ' morto' : ''}${pronto ? ' pronto' : ''}"
+          style="${borda};top:${p.y}%;--escala:${p.escala}">
+          ${retrato(c.id, c.faccao, c.nome, 'em-arena', lado === 'inimigo')}
+          <div class="vida"><i style="width:${(vida * 100).toFixed(1)}%"></i></div>
+        </div>`;
+    });
   }
 
+  /**
+   * Barra do time: retrato, energia e nome de cada campeão.
+   *
+   * É também o botão da ultimate — quando a energia enche, o card acende e o
+   * toque dispara. Toda a agência do jogador dentro da luta cabe aqui.
+   */
+  private desenharTimeBarra(estado: GameState): void {
+    const time = timeDoJogador(estado);
+    const emCampo = estado.batalha?.jogador ?? [];
+
+    const assinatura = time
+      .map((c, i) => {
+        const lutador = emCampo[i];
+        const energia = lutador ? Math.floor((lutador.energia / COMBATE.energiaUltimate) * 20) : 0;
+        const vivo = lutador ? lutador.hp > 0 : true;
+        return `${c.id}${c.nivel}${energia}${vivo ? 1 : 0}`;
+      })
+      .join('|');
+
+    this.trocar(
+      'time-barra',
+      assinatura,
+      () =>
+        time
+          .map((possuido, i) => {
+            const def = buscarCampeao(possuido.id);
+            const lutador = emCampo[i];
+            const energia = lutador ? lutador.energia / COMBATE.energiaUltimate : 0;
+            const morto = lutador ? lutador.hp <= 0 : false;
+            const pronto = !morto && energia >= 1;
+
+            return `
+              <button class="card-time${morto ? ' morto' : ''}${pronto ? ' pronto' : ''}"
+                data-ultimate="${i}" ${pronto ? '' : 'disabled'}>
+                <span class="moldura faccao-${def.faccao}">
+                  ${retrato(def.id, def.faccao, def.nome, 'em-card')}
+                </span>
+                <span class="energia-card"><i style="width:${(energia * 100).toFixed(0)}%"></i></span>
+                <span class="card-nome">${def.nome}</span>
+              </button>`;
+          })
+          .join(''),
+      this.elTimeBarra,
+    );
+  }
+
+  /**
+   * Painel de níveis, agora dentro da folha de campeões.
+   *
+   * Saiu da tela de batalha porque a arena passou a ocupar a tela inteira: os
+   * campeões precisam de espaço para serem vistos, que é o ponto do jogo.
+   */
   private desenharPainelDeNivel(estado: GameState): void {
     const time = timeDoJogador(estado);
     const assinatura =
@@ -639,7 +739,7 @@ export class Interface {
             </button>
           </div>`;
       },
-      this.elPainel.querySelector('.campeoes')!,
+      this.elPainel.querySelector('.niveis')!,
     );
   }
 
@@ -711,6 +811,7 @@ export class Interface {
             <p class="nota">Ressonância: todo campeão fora do time entra automaticamente no
               nível <strong>${ressonancia}</strong>. Trocar de time não custa nada.</p>
           </div>
+          <div class="secao"><div class="niveis"></div></div>
           <div class="secao">
             <h3>Coleção <span class="dica">${possuidos} de ${colecao.length}</span></h3>
             <div class="cartas">${lista}</div>
@@ -718,6 +819,8 @@ export class Interface {
       },
       this.elPainel,
     );
+
+    this.desenharPainelDeNivel(estado);
   }
 
   // ---------------------------------------------------------------- invocar

@@ -202,7 +202,7 @@ async function normalizar(entrada, saida) {
       const destY = deslocY + y;
       if (destX < 0 || destX >= LADO_SPRITE || destY < 0 || destY >= LADO_SPRITE) continue;
 
-      const hex = corMaisProxima(reduzida[i], reduzida[i + 1], reduzida[i + 2], faccao);
+      const hex = corMaisProxima(reduzida[i], reduzida[i + 1], reduzida[i + 2], faccao, secundaria);
       usadas.add(hex);
       const [r, g, b] = hexParaRgb(hex);
 
@@ -220,7 +220,7 @@ async function normalizar(entrada, saida) {
     // por padrão, e isso desfaz a quantização feita acima: onde deveria haver
     // um bloco de cor sólida aparece um padrão de pontos, que é exatamente o
     // ruído que o guia de estilo proíbe.
-    .png({ compressionLevel: 9, palette: true, dither: 0, colours: coresPara(faccao).length })
+    .png({ compressionLevel: 9, palette: true, dither: 0, colours: coresPara(faccao, secundaria).length })
     .toFile(saida);
 
   return { cores: usadas.size, largura: larguraFinal, altura: alturaAlvo };
@@ -230,6 +230,8 @@ const argumentos = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const opcaoFigura = process.argv.find((a) => a.startsWith('--figura='));
 const opcaoFaccao = process.argv.find((a) => a.startsWith('--faccao='));
 const faccao = opcaoFaccao ? opcaoFaccao.split('=')[1] : undefined;
+const opcaoSecundaria = process.argv.find((a) => a.startsWith('--secundaria='));
+const secundaria = opcaoSecundaria ? opcaoSecundaria.split('=')[1] : undefined;
 const figuraEscolhida = opcaoFigura ? Number(opcaoFigura.split('=')[1]) : 1;
 const [entrada, saida] = argumentos;
 if (!entrada || !saida) {
@@ -250,7 +252,7 @@ for (const arquivo of arquivos) {
   try {
     const r = await normalizar(de, para);
     console.log(
-      `ok  ${path.basename(para)}  ${r.largura}x${r.altura} dentro de ${LADO_SPRITE}  ${r.cores} de ${coresPara(faccao).length} cores`,
+      `ok  ${path.basename(para)}  ${r.largura}x${r.altura} dentro de ${LADO_SPRITE}  ${r.cores} de ${coresPara(faccao, secundaria).length} cores`,
     );
   } catch (erro) {
     falhas += 1;

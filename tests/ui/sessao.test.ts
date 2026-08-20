@@ -22,6 +22,7 @@ function montarJogo() {
   const estado: GameState = novoJogo(0);
 
   const ui = new Interface(raiz, {
+    aoDispararUltimate: () => {},
     aoResgatarMarco: () => {},
     aoResgatarConquista: () => {},
     aoResgatarLogin: () => {},
@@ -97,7 +98,8 @@ describe('sessao completa de vinte minutos', () => {
   it('atravessa as quatro abas sem quebrar e sem perder clique', () => {
     const { estado, jogarSegundos, abrir, clicarNoQuePuder, raiz } = montarJogo();
 
-    // Primeiros minutos na batalha, subindo nivel quando da.
+    // Primeiros minutos na arena, subindo nivel pela folha de campeoes.
+    abrir('campeoes');
     for (let i = 0; i < 12; i++) {
       jogarSegundos(10);
       clicarNoQuePuder('[data-subir-tudo]');
@@ -139,10 +141,10 @@ describe('sessao completa de vinte minutos', () => {
     }
     expect(estado.equipamento.guardiao.arma).toBe(armaAntes + subidas);
 
-    // De volta a batalha: a arena precisa estar viva.
-    abrir('batalha');
+    // Fecha a folha: a arena precisa estar viva o tempo todo.
+    abrir('equipar');
     jogarSegundos(5);
-    expect(raiz.querySelectorAll('.lado.jogador .unidade')).toHaveLength(5);
+    expect(raiz.querySelectorAll('.campo .lutador').length).toBeGreaterThanOrEqual(5);
     expect(estado.batalha).not.toBeNull();
   });
 
@@ -193,7 +195,7 @@ describe('sessao completa de vinte minutos', () => {
 
   it('nenhuma aba lanca excecao ao longo de dez minutos alternando', () => {
     const { jogarSegundos, abrir } = montarJogo();
-    const abas = ['batalha', 'campeoes', 'invocar', 'equipar'];
+    const abas = ['campeoes', 'invocar', 'equipar', 'poder'];
 
     expect(() => {
       for (let volta = 0; volta < 15; volta++) {

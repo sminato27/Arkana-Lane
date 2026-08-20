@@ -158,6 +158,22 @@ export function passoDeBatalha(batalha: Batalha): Batalha {
 }
 
 /**
+ * Dispara a ultimate de um campeão do jogador, se ela estiver carregada.
+ *
+ * É a única entrada manual do jogo, e ela é sempre opcional: com o auto ligado
+ * a ultimate sai sozinha ao encher. Tocar antes só antecipa o momento — nunca
+ * dá dano extra — porque o valor de apertar é escolher a hora, não farmar clique.
+ */
+export function dispararUltimateManual(batalha: Batalha, indice: number): boolean {
+  const autor = batalha.jogador[indice];
+  if (!autor || !estaVivo(autor) || autor.energia < COMBATE.energiaUltimate) return false;
+  if (batalha.resultado !== null) return false;
+
+  dispararUltimate(autor, batalha.jogador, batalha.inimigos, batalha.eventos);
+  return true;
+}
+
+/**
  * Roda a batalha até o fim, sem render. É o que o cálculo offline usa e o que
  * os testes de balanceamento exercitam.
  */

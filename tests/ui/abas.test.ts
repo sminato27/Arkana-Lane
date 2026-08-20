@@ -14,6 +14,7 @@ function montar(preparar?: (e: GameState) => void) {
   preparar?.(estado);
 
   const ui = new Interface(raiz, {
+    aoDispararUltimate: () => {},
     aoResgatarMarco: () => {},
     aoResgatarConquista: () => {},
     aoResgatarLogin: () => {},
@@ -62,10 +63,12 @@ beforeEach(() => {
 });
 
 describe('navegacao entre abas', () => {
-  it('as sete abas existem e a batalha comeca ativa', () => {
+  it('as seis abas existem e nenhuma comeca aberta', () => {
     const { raiz } = montar();
-    expect(raiz.querySelectorAll('[data-aba]')).toHaveLength(7);
-    expect(raiz.querySelector('[data-aba="batalha"]')!.classList.contains('ativa')).toBe(true);
+    expect(raiz.querySelectorAll('[data-aba]')).toHaveLength(6);
+    // Sem aba ativa: a arena inteira fica a vista ao abrir o jogo.
+    expect(raiz.querySelectorAll('[data-aba].ativa')).toHaveLength(0);
+    expect(raiz.querySelector<HTMLElement>('.folha')!.hidden).toBe(true);
   });
 
   it('clicar troca o painel e marca a aba', () => {
@@ -75,8 +78,9 @@ describe('navegacao entre abas', () => {
     expect(raiz.querySelector('[data-aba="invocar"]')!.classList.contains('ativa')).toBe(true);
     expect(raiz.querySelector('.painel')!.textContent).toContain('Probabilidades');
 
-    abrir('batalha');
-    expect(raiz.querySelector('.arena')).not.toBeNull();
+    // Tocar na aba aberta fecha a folha e devolve a arena.
+    abrir('invocar');
+    expect(raiz.querySelector<HTMLElement>('.folha')!.hidden).toBe(true);
   });
 });
 

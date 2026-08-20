@@ -25,6 +25,7 @@ function montar(preparar?: (e: GameState) => void) {
   preparar?.(estado);
 
   const ui = new Interface(raiz, {
+    aoDispararUltimate: () => {},
     aoResgatarMarco: () => {},
     aoResgatarConquista: () => {},
     aoResgatarLogin: () => {},
@@ -115,15 +116,15 @@ describe('a aba de campeoes sobrevive ao loop', () => {
     expect(raiz.querySelector('.moedas')!.textContent).not.toBe(antes);
   });
 
-  it('voltar para a batalha depois de passar pela colecao reconstroi a arena', () => {
+  it('fechar a folha devolve a arena inteira, ainda viva', () => {
     const { raiz, abrir, rodarLoop } = montar();
     abrir('campeoes');
     rodarLoop(20);
-    abrir('batalha');
+    abrir('campeoes'); // tocar de novo na aba aberta fecha a folha
     rodarLoop(20);
 
-    expect(raiz.querySelector('.arena')).not.toBeNull();
-    expect(raiz.querySelectorAll('.lado.jogador .unidade')).toHaveLength(5);
+    expect(raiz.querySelector<HTMLElement>('.folha')!.hidden).toBe(true);
+    expect(raiz.querySelectorAll('.campo .lutador').length).toBeGreaterThanOrEqual(5);
   });
 
   it('aguenta um save antigo migrado da v1', () => {
@@ -235,10 +236,11 @@ describe('a aba de equipar aceita cliques seguidos', () => {
 
 describe('a aba de batalha continua estavel', () => {
   it('cliques de subir nivel nao se perdem sob o loop', () => {
-    const { raiz, estado, rodarLoop } = montar((e) => {
+    const { raiz, estado, abrir, rodarLoop } = montar((e) => {
       e.moedas.ouro = 1_000_000;
     });
 
+    abrir('campeoes');
     for (let i = 0; i < 8; i++) {
       rodarLoop(3);
       raiz.querySelector<HTMLButtonElement>('[data-subir="0"]')!.click();

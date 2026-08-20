@@ -1,6 +1,7 @@
 import './ui/estilo.css';
 import './ui/arena.css';
 import './ui/sprites.css';
+import './ui/tela.css';
 import { Jogo } from './app/Jogo.ts';
 import { LocalStorage } from './app/services/Storage.ts';
 import { Interface } from './ui/Interface.ts';
@@ -8,6 +9,7 @@ import { subirEstrela, subirNivel, subirTudoQuePuder, escalar } from './core/sys
 import { invocar } from './core/systems/gacha.ts';
 import { subirLoadoutQuePuder, subirSlot } from './core/systems/equipamento.ts';
 import { criarRng } from './core/sim/rng.ts';
+import { dispararUltimateManual } from './core/systems/combate.ts';
 import { comprarReliquia, comprarTalento } from './core/systems/talentos.ts';
 import { reconvocar } from './core/systems/prestigio.ts';
 import { tentarAndar, tentarMasmorra } from './core/systems/modos.ts';
@@ -122,6 +124,11 @@ const ui = new Interface(raiz, {
     }
     ui.mostrarDesfecho(`Dia ${r.premio.dia}`, linhas, redesenhar);
     void suporte.jogo!.salvar();
+    redesenhar();
+  },
+  aoDispararUltimate: (indice) => {
+    const batalha = estadoAgora().batalha;
+    if (batalha) dispararUltimateManual(batalha, indice);
     redesenhar();
   },
   aoInvocar: (quantidade) => {

@@ -19,6 +19,7 @@ function montar(preparar?: (e: GameState) => void) {
 
   const nada = () => {};
   const ui = new Interface(raiz, {
+    aoDispararUltimate: () => {},
     aoSubirNivel: nada,
     aoSubirTudo: nada,
     aoInvocar: nada,
@@ -166,37 +167,36 @@ describe('aba Diário', () => {
   });
 });
 
-describe('arena horizontal', () => {
-  it('o time do jogador vem antes dos inimigos no DOM, lado a lado', () => {
+describe('arena de tela cheia', () => {
+  it('os dois lados sao ancorados em bordas opostas, e nao empilhados', () => {
     const { raiz, estado, ui } = montar();
     tick(estado, 100);
     ui.atualizar(estado);
 
-    const lados = [...raiz.querySelectorAll('.arena .lado')];
-    expect(lados[0]!.classList.contains('jogador')).toBe(true);
-    expect(lados[1]!.classList.contains('inimigo')).toBe(true);
+    const lutadores = [...raiz.querySelectorAll<HTMLElement>('.campo .lutador')];
+    expect(lutadores.filter((l) => l.style.left !== '')).toHaveLength(5);
+    expect(lutadores.filter((l) => l.style.right !== '').length).toBeGreaterThan(0);
   });
 
-  it('cada unidade tem corpo separado da marca, para o card poder espelhar', () => {
+  it('cada lutador tem retrato e barra de vida propria', () => {
     const { raiz, estado, ui } = montar();
     tick(estado, 100);
     ui.atualizar(estado);
 
-    const unidade = raiz.querySelector('.arena .lado.jogador .unidade')!;
-    expect(unidade.querySelector('.marca')).not.toBeNull();
-    expect(unidade.querySelector('.corpo .nome')).not.toBeNull();
-    expect(unidade.querySelectorAll('.corpo .barra')).toHaveLength(2);
+    const lutador = raiz.querySelector('.campo .lutador')!;
+    expect(lutador.querySelector('.marca')).not.toBeNull();
+    expect(lutador.querySelector('.vida')).not.toBeNull();
   });
 });
 
-describe('todas as sete abas', () => {
-  it('alternar entre as sete por muito tempo nao quebra nada', () => {
+describe('todas as seis abas', () => {
+  it('alternar entre as seis por muito tempo nao quebra nada', () => {
     const { abrir, rodarLoop } = montar((e) => {
       e.stageMaximo = 40;
       e.insignias = 100;
       e.moedas.pergaminho = 20;
     });
-    const abas = ['batalha', 'campeoes', 'invocar', 'equipar', 'poder', 'modos', 'diario'];
+    const abas = ['campeoes', 'invocar', 'equipar', 'poder', 'modos', 'diario'];
 
     expect(() => {
       for (let volta = 0; volta < 21; volta++) {
