@@ -12,6 +12,7 @@ import { ehStageDeChefe } from '../core/systems/progression.ts';
 import { ondasDoStage } from '../core/sim/tick.ts';
 import { nivelDeRessonancia } from '../core/systems/ressonancia.ts';
 import { buscarCampeao } from '../core/data/campeoes.ts';
+import { spriteDe } from './sprites.ts';
 import { COMBATE, PRESTIGIO } from '../core/sim/balance.ts';
 import {
   custoDaReliquia,
@@ -97,6 +98,22 @@ export interface Callbacks {
 }
 
 const estrelas = (n: number) => '★'.repeat(n) + '☆'.repeat(Math.max(0, ESTRELAS_MAXIMAS - n));
+
+/**
+ * Retrato de um campeão: o sprite, quando existe, ou o marcador de letra com a
+ * cor da facção enquanto a arte não chegou.
+ *
+ * `espelhar` vira o sprite para o lado inimigo — é o que faz os dois lados se
+ * encararem sem precisar de uma segunda arte.
+ */
+function retrato(id: string, faccao: string, nome: string, classe = '', espelhar = false): string {
+  const sprite = spriteDe(id);
+  if (sprite) {
+    return `<img class="marca sprite${espelhar ? ' espelhado' : ''} ${classe}"
+      src="${sprite}" alt="${nome}" draggable="false">`;
+  }
+  return `<div class="marca ${classe}" style="background:${CORES_FACCAO[faccao]}">${nome.charAt(0)}</div>`;
+}
 
 /**
  * Interface em DOM.
@@ -564,7 +581,7 @@ export class Interface {
 
     return `
       <div class="unidade${morto ? ' morto' : ''}${pronto ? ' pronto' : ''}">
-        <div class="marca" style="background:${CORES_FACCAO[c.faccao]}">${c.nome.charAt(0)}</div>
+        ${retrato(c.id, c.faccao, c.nome, 'em-arena', c.lado === 'inimigo')}
         <div class="corpo">
           <div class="nome">${c.nome}</div>
           <div class="barra"><i style="width:${(vida * 100).toFixed(1)}%"></i></div>
@@ -599,7 +616,7 @@ export class Interface {
             const pode = !noTeto && estado.moedas.ouro >= custo;
             return `
               <div class="campeao">
-                <div class="marca" style="background:${CORES_FACCAO[def.faccao]}">${def.nome.charAt(0)}</div>
+                ${retrato(def.id, def.faccao, def.nome)}
                 <div class="info">
                   <div class="nome">${def.nome} <span class="fraco">nv ${possuido.nivel} / ${teto}</span></div>
                   <div class="detalhe">${
@@ -646,7 +663,7 @@ export class Interface {
             const def = buscarCampeao(id);
             const ativo = this.escalando === pos;
             return `<button class="vaga${ativo ? ' ativa' : ''}" data-escalar-pos="${pos}">
-              <span class="marca" style="background:${CORES_FACCAO[def.faccao]}">${def.nome.charAt(0)}</span>
+              ${retrato(def.id, def.faccao, def.nome)}
               <span class="vaga-nome">${def.nome}</span>
               <span class="fraco">${NOMES_PAPEL[def.papel]}</span>
             </button>`;
@@ -662,7 +679,7 @@ export class Interface {
 
             return `
               <div class="carta${c.possui ? '' : ' bloqueada'}${c.noTime ? ' no-time' : ''}">
-                <div class="marca" style="background:${CORES_FACCAO[def.faccao]}">${def.nome.charAt(0)}</div>
+                ${retrato(def.id, def.faccao, def.nome)}
                 <div class="info">
                   <div class="nome">${def.nome}
                     <span class="raridade" style="color:${CORES_RARIDADE[def.raridade]}">${def.raridade}</span>
@@ -766,7 +783,7 @@ export class Interface {
             .map((p) => {
               const def = buscarCampeao(p.id);
               return `<div class="pull" style="border-color:${CORES_RARIDADE[p.raridade]}">
-                <div class="marca" style="background:${CORES_FACCAO[def.faccao]}">${def.nome.charAt(0)}</div>
+                ${retrato(def.id, def.faccao, def.nome)}
                 <div class="pull-nome">${def.nome}</div>
                 <div class="pull-tag" style="color:${CORES_RARIDADE[p.raridade]}">
                   ${p.novo ? 'NOVO' : `+${p.fragmentos} frag.`}</div>

@@ -1,5 +1,6 @@
 import './ui/estilo.css';
 import './ui/arena.css';
+import './ui/sprites.css';
 import { Jogo } from './app/Jogo.ts';
 import { LocalStorage } from './app/services/Storage.ts';
 import { Interface } from './ui/Interface.ts';

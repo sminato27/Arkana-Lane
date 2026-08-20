@@ -58,20 +58,39 @@ export function hexParaRgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-const PALETA_RGB = PALETA.map(hexParaRgb);
+/**
+ * Cores disponíveis para quantizar um sprite.
+ *
+ * Sem facção, tudo vale. **Com facção, só os neutros, a rampa dela e o arcano.**
+ *
+ * A restrição não é preciosismo: as rampas de Aurora e Forja são vizinhas no
+ * espectro, e sem ela o dourado de um campeão de Aurora cai no cobre da Forja e
+ * a facção deixa de se ler pela cor — que é justamente o trabalho que a cor tem
+ * neste jogo.
+ */
+export function coresPara(faccao?: keyof typeof RAMPA_POR_FACCAO): readonly string[] {
+  if (!faccao) return PALETA;
+  return [...NEUTROS, ...RAMPA_POR_FACCAO[faccao], ...ARCANO];
+}
 
 /**
- * Cor da paleta mais próxima, por distância euclidiana ponderada.
+ * Cor mais próxima, por distância euclidiana ponderada.
  *
  * Os pesos aproximam a sensibilidade do olho: verde pesa mais que azul. Sem
  * eles, tons de pele caem em cinza com frequência incômoda.
  */
-export function corMaisProxima(r: number, g: number, b: number): string {
+export function corMaisProxima(
+  r: number,
+  g: number,
+  b: number,
+  faccao?: keyof typeof RAMPA_POR_FACCAO,
+): string {
+  const candidatas = coresPara(faccao);
   let melhor = 0;
   let menorDistancia = Infinity;
 
-  for (let i = 0; i < PALETA_RGB.length; i++) {
-    const [pr, pg, pb] = PALETA_RGB[i]!;
+  for (let i = 0; i < candidatas.length; i++) {
+    const [pr, pg, pb] = hexParaRgb(candidatas[i]!);
     const distancia = 2 * (r - pr) ** 2 + 4 * (g - pg) ** 2 + 3 * (b - pb) ** 2;
     if (distancia < menorDistancia) {
       menorDistancia = distancia;
@@ -79,5 +98,5 @@ export function corMaisProxima(r: number, g: number, b: number): string {
     }
   }
 
-  return PALETA[melhor]!;
+  return candidatas[melhor]!;
 }

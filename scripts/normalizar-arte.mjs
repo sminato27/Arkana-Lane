@@ -19,11 +19,12 @@ import sharp from 'sharp';
 import { readdir, mkdir } from 'node:fs/promises';
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { corMaisProxima, hexParaRgb, LADO_SPRITE, PALETA } from '../src/core/data/paleta.ts';
+import { corMaisProxima, coresPara, hexParaRgb, LADO_SPRITE } from '../src/core/data/paleta.ts';
 
 const LIMIAR_FUNDO = 90; // distância de cor até o fundo para considerar recorte
 const MARGEM_TOPO = 4; // px livres acima da cabeça, no sprite final
-const BASE = 90; // linha do chão dentro dos 96px
+const BASE = 92; // linha do chão dentro dos 96px
+const MARGEM_LATERAL = 2;
 
 /** Cor de fundo deduzida dos quatro cantos, com magenta como preferida. */
 function corDeFundo(dados, largura, altura, canais) {
@@ -168,8 +169,16 @@ async function normalizar(entrada, saida) {
   const alturaCorte = maxY - minY + 1;
 
   // Passo 3: reduz mantendo proporção, com vizinho-mais-próximo.
-  const alturaAlvo = BASE - MARGEM_TOPO;
-  const escala = alturaAlvo / alturaCorte;
+  //
+  // A escala respeita as DUAS dimensões. Escalar só pela altura corta os lados
+  // de qualquer campeão mais largo que alto — uma lança na diagonal basta para
+  // isso. Quem é largo termina mais baixo, e está certo assim: melhor um pouco
+  // menor do que com a arma decepada.
+  const alturaMaxima = BASE - MARGEM_TOPO;
+  const larguraMaxima = LADO_SPRITE - 2 * MARGEM_LATERAL;
+  const escala = Math.min(alturaMaxima / alturaCorte, larguraMaxima / larguraCorte);
+
+  const alturaAlvo = Math.max(1, Math.round(alturaCorte * escala));
   const larguraFinal = Math.max(1, Math.round(larguraCorte * escala));
 
   const reduzida = await sharp(opaco, { raw: { width, height, channels: 4 } })
@@ -193,7 +202,7 @@ async function normalizar(entrada, saida) {
       const destY = deslocY + y;
       if (destX < 0 || destX >= LADO_SPRITE || destY < 0 || destY >= LADO_SPRITE) continue;
 
-      const hex = corMaisProxima(reduzida[i], reduzida[i + 1], reduzida[i + 2]);
+      const hex = corMaisProxima(reduzida[i], reduzida[i + 1], reduzida[i + 2], faccao);
       usadas.add(hex);
       const [r, g, b] = hexParaRgb(hex);
 
@@ -211,7 +220,7 @@ async function normalizar(entrada, saida) {
     // por padrão, e isso desfaz a quantização feita acima: onde deveria haver
     // um bloco de cor sólida aparece um padrão de pontos, que é exatamente o
     // ruído que o guia de estilo proíbe.
-    .png({ compressionLevel: 9, palette: true, dither: 0, colours: PALETA.length })
+    .png({ compressionLevel: 9, palette: true, dither: 0, colours: coresPara(faccao).length })
     .toFile(saida);
 
   return { cores: usadas.size, largura: larguraFinal, altura: alturaAlvo };
@@ -219,6 +228,8 @@ async function normalizar(entrada, saida) {
 
 const argumentos = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const opcaoFigura = process.argv.find((a) => a.startsWith('--figura='));
+const opcaoFaccao = process.argv.find((a) => a.startsWith('--faccao='));
+const faccao = opcaoFaccao ? opcaoFaccao.split('=')[1] : undefined;
 const figuraEscolhida = opcaoFigura ? Number(opcaoFigura.split('=')[1]) : 1;
 const [entrada, saida] = argumentos;
 if (!entrada || !saida) {
@@ -239,7 +250,7 @@ for (const arquivo of arquivos) {
   try {
     const r = await normalizar(de, para);
     console.log(
-      `ok  ${path.basename(para)}  ${r.largura}x${r.altura} dentro de ${LADO_SPRITE}  ${r.cores} de ${PALETA.length} cores`,
+      `ok  ${path.basename(para)}  ${r.largura}x${r.altura} dentro de ${LADO_SPRITE}  ${r.cores} de ${coresPara(faccao).length} cores`,
     );
   } catch (erro) {
     falhas += 1;
