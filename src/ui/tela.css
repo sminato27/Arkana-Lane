@@ -1,0 +1,364 @@
+/*
+ * Tela de batalha em primeiro plano.
+ *
+ * A arena ocupa a tela inteira e nunca sai: os menus sobem por baixo numa folha
+ * e a luta continua acontecendo atrás. O layout anterior tratava a batalha como
+ * mais um painel entre outros, e o resultado era campeão pequeno numa fila —
+ * o oposto de um jogo cujo coração é a coleção de campeões.
+ */
+
+#app {
+  grid-template-rows: auto 1fr auto auto;
+  gap: 6px;
+  padding: 8px 8px 8px;
+  position: relative;
+
+  /* Altura do sprite em campo. É a medida mestra: sombra e faixa seguem dela. */
+  --lutador: 120px;
+  --horizonte: 32%;
+}
+
+/* ---------- arena ---------- */
+.arena {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  border: 1px solid var(--linha);
+  min-height: 0;
+  background: none;
+  display: block;
+}
+
+.arena .ceu,
+.arena .chao,
+.arena .bruma,
+.arena .campo,
+.arena .cabecalho-arena {
+  position: absolute;
+  inset: 0;
+}
+
+.arena .ceu {
+  bottom: calc(100% - var(--horizonte));
+}
+
+.arena .chao {
+  top: var(--horizonte);
+}
+
+/* Uma linha de luz no horizonte separa céu de chão sem depender de arte. */
+.arena .chao::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+}
+
+/* Névoa de cor sobre o cenário: dá clima à região sem depender de arte de fundo.
+   Fica abaixo dos lutadores de propósito — clarear o sprite por cima come o
+   contraste do pixel art, que é o que o torna legível em 120 px. */
+.arena .bruma {
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+/*
+ * A faixa onde a luta acontece — o chão útil, não a arena inteira.
+ *
+ * A formação usa 100% desta faixa, então é ela que decide se a batalha ocupa a
+ * tela ou se afunda no rodapé debaixo de um céu vazio. Ela começa logo acima do
+ * horizonte e vai quase até a barra do time.
+ */
+.arena .campo {
+  pointer-events: none;
+  top: var(--chao-de, 20%);
+  bottom: 3%;
+}
+
+.arena .cabecalho-arena {
+  bottom: auto;
+  padding: 8px 10px;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.arena .lugar {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(232, 235, 242, 0.72);
+}
+
+.arena .stage-linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: rgba(232, 235, 242, 0.85);
+}
+
+.arena .stage-linha strong {
+  font-size: 15px;
+  color: var(--texto);
+}
+
+/* ---------- lutadores ---------- */
+/*
+ * `top` é a linha do chão onde a unidade pisa, não o centro dela.
+ *
+ * Ancorar pelo centro fazia o de baixo ser cortado pela borda da arena e
+ * desalinhava a sombra, porque a altura do sprite entrava na conta duas vezes.
+ * Com os pés como âncora, `y` significa profundidade no chão e nada mais.
+ */
+.lutador {
+  position: absolute;
+  /*
+   * O deslocamento horizontal acompanha a borda de ancoragem. O jogador é preso
+   * pela esquerda e recua meia largura; o inimigo é preso pela direita e avança
+   * meia largura. Usar `-50%` nos dois empurrava os dois lados para o mesmo
+   * lado da tela — era o que jogava os inimigos para o centro-esquerda em vez
+   * de espelhá-los.
+   */
+  --recuo: -50%;
+  transform: translate(var(--recuo), -100%) scale(var(--escala, 1));
+  transform-origin: center bottom;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: opacity 0.25s;
+}
+
+.lutador.inimigo {
+  --recuo: 50%;
+}
+
+.lutador.morto {
+  opacity: 0.18;
+  filter: grayscale(1);
+}
+
+/* Sombra elíptica no chão: sem ela o sprite parece flutuar sobre o cenário. */
+.lutador::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  width: calc(var(--lutador) * 0.46);
+  height: calc(var(--lutador) * 0.09);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.42);
+  filter: blur(1px);
+  z-index: -1;
+}
+
+.lutador .marca.sprite.em-arena {
+  width: var(--lutador);
+  height: var(--lutador);
+}
+
+.lutador .marca:not(.sprite) {
+  /* Mesmo tamanho do sprite: assim a formacao se le igual, com arte ou sem. */
+  width: calc(var(--lutador) * 0.78);
+  height: calc(var(--lutador) * 0.78);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: calc(var(--lutador) * 0.26);
+  color: #0b0d14;
+  box-shadow: inset 0 0 0 2px rgba(11, 13, 20, 0.45);
+}
+
+/* A vida fica acima da cabeça, como nos auto-battlers — embaixo ela disputava
+   espaço com a sombra e afastava o sprite do chão. */
+.lutador .vida {
+  order: -1;
+  width: calc(var(--lutador) * 0.42);
+  height: 4px;
+  background: rgba(6, 8, 13, 0.8);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.lutador .vida > i {
+  display: block;
+  height: 100%;
+  background: var(--vida);
+  transition: width 0.12s linear;
+}
+
+.lutador.pronto .marca {
+  filter: drop-shadow(0 0 6px var(--energia));
+}
+
+/* ---------- barra do time ---------- */
+.time-barra {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.card-time {
+  padding: 4px 2px 5px;
+  gap: 3px;
+  min-width: 0;
+  background: var(--painel);
+}
+
+.card-time .moldura {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  border: 1px solid var(--linha);
+  background: var(--fundo);
+  overflow: hidden;
+}
+
+.card-time .moldura.faccao-aurora {
+  border-color: var(--aurora);
+}
+.card-time .moldura.faccao-abismo {
+  border-color: var(--abismo);
+}
+.card-time .moldura.faccao-verdejo {
+  border-color: var(--verdejo);
+}
+.card-time .moldura.faccao-forja {
+  border-color: var(--forja);
+}
+
+.card-time .marca.sprite.em-card {
+  width: 100%;
+  height: 46px;
+}
+
+.card-time .marca:not(.sprite) {
+  width: 100%;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 18px;
+  color: #0b0d14;
+}
+
+.energia-card {
+  width: 100%;
+  height: 4px;
+  background: #0a0d14;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.energia-card > i {
+  display: block;
+  height: 100%;
+  background: var(--energia);
+  transition: width 0.12s linear;
+}
+
+.card-nome {
+  font-size: 8.5px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--texto-fraco);
+}
+
+/* A ultimate carregada acende o card — é o único aviso de que há o que tocar. */
+.card-time.pronto {
+  border-color: var(--energia);
+  box-shadow: 0 0 10px -2px var(--energia);
+}
+
+.card-time.pronto .card-nome {
+  color: var(--energia);
+}
+
+.card-time.morto {
+  opacity: 0.35;
+}
+
+/* ---------- folha de menu ---------- */
+.folha {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 8, 13, 0.55);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  z-index: 5;
+}
+
+/*
+ * A barra de abas fica acima da folha. Sem isto a folha cobre os botões e o
+ * jogador não consegue trocar de menu nem fechar — foi exatamente o que a
+ * travessia no navegador pegou: o clique batia num texto do painel.
+ */
+.abas {
+  position: relative;
+  z-index: 6;
+}
+
+.folha[hidden] {
+  display: none;
+}
+
+.folha .painel {
+  background: var(--fundo);
+  border-top: 1px solid var(--linha);
+  border-radius: 12px 12px 0 0;
+  padding: 6px 10px 76px;
+  max-height: 72vh;
+  overflow-y: auto;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5);
+  animation: subir 0.18s ease-out;
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(16px);
+    opacity: 0.4;
+  }
+}
+
+.fechar-folha {
+  align-self: center;
+  min-width: 56px;
+  padding: 4px 0;
+  margin-bottom: -1px;
+  border-radius: 8px 8px 0 0;
+  border-bottom: none;
+  font-size: 16px;
+  line-height: 1;
+  background: var(--fundo);
+  color: var(--texto-fraco);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folha .painel {
+    animation: none;
+  }
+}
+
+/* ---------- cenário pintado ----------
+ * Com arte de fundo, a camada do céu carrega a imagem inteira e o horizonte
+ * passa a ser o da arte. Esticar em vez de `cover` mantém o horizonte na mesma
+ * porcentagem em qualquer proporção de tela — que é o que faz os lutadores
+ * pisarem no chão desenhado em vez de flutuarem acima ou afundarem nele.
+ */
+.arena.pintada .ceu {
+  inset: 0;
+  image-rendering: pixelated;
+}
+
+.arena.pintada .chao,
+.arena.pintada .bruma {
+  display: none;
+}

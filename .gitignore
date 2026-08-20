@@ -1,0 +1,67 @@
+# Dependências
+node_modules/
+.pnp
+.pnp.js
+
+# Build
+dist/
+dist-ssr/
+build/
+.vite/
+*.tsbuildinfo
+
+# Testes e cobertura
+coverage/
+.nyc_output/
+
+# Capacitor — as pastas nativas são geradas por `npx cap add`
+android/
+ios/
+.capacitor/
+
+# Assinatura de build — NUNCA versionar.
+# Um keystore vazado significa que outra pessoa pode publicar atualizações
+# assinadas como se fossem suas, e a Play Store não tem como distinguir.
+*.keystore
+*.jks
+*.p12
+*.p8
+*.mobileprovision
+keystore.properties
+key.properties
+
+# Segredos e configuração de ambiente
+.env
+.env.*
+!.env.example
+google-services.json
+GoogleService-Info.plist
+
+# Editor e sistema operacional
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Diversos
+*.local
+.cache/
+.temp/
+tmp/
+
+tmp-prints/
+
+# Arte de origem: grande e regeravel. O que entra no jogo e o normalizado.
+arte-bruta/

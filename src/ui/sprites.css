@@ -1,0 +1,35 @@
+/* ---------- sprites ----------
+ * `pixelated` é obrigatório: sem ele o navegador interpola ao ampliar e o pixel
+ * art vira borrão — exatamente o que o pipeline de normalização existe para
+ * evitar.
+ */
+.marca.sprite {
+  image-rendering: pixelated;
+  background: none;
+  border: none;
+  object-fit: contain;
+  /*
+   * O sprite tem os pés na base da tela de 96px. Alinhar embaixo mantém todo
+   * mundo pisando na mesma linha, seja qual for a altura de cada campeão.
+   */
+  object-position: center bottom;
+}
+
+/* Espelhar dá o lado inimigo sem precisar de uma segunda arte. */
+.marca.sprite.espelhado {
+  transform: scaleX(-1);
+}
+
+.carta .marca.sprite,
+.vaga .marca.sprite,
+.campeao .marca.sprite,
+.pull .marca.sprite {
+  width: 42px;
+  height: 42px;
+}
+
+/* As colunas abrem para caber o sprite sem espremer o texto ao lado. */
+.carta,
+.campeao {
+  grid-template-columns: 42px 1fr auto;
+}

@@ -1,0 +1,714 @@
+:root {
+  --fundo: #0b0d14;
+  --painel: #151a27;
+  --painel-alto: #1d2436;
+  --linha: #2a3348;
+  --texto: #e8ebf2;
+  --texto-fraco: #8c95ad;
+  --ouro: #d8a441;
+  --perg: #7fb5d6;
+  --arcano: #4fc9d6;
+  --perigo: #d9534f;
+  --vida: #4caf6d;
+  --energia: #c77dff;
+
+  --aurora: #d9a441;
+  --abismo: #9b6fd6;
+  --verdejo: #4fa96e;
+  --forja: #d4703f;
+
+  --fonte: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--fonte);
+  font-size: 14px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  height: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  display: grid;
+  /*
+   * `minmax(0, 1fr)` e não `1fr`: uma linha `1fr` tem mínimo automático igual ao
+   * conteúdo, então um painel alto empurra a linha e vaza por cima da barra de
+   * abas. Com o mínimo em zero, a linha manda e o painel rola dentro dela.
+   */
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 10px;
+  min-height: 0;
+}
+
+.painel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /*
+   * A altura explícita fecha a questão: sem ela o elemento é dimensionado pelo
+   * conteúdo mesmo dentro de uma linha de grid já resolvida, e aí `overflow-y`
+   * não tem o que rolar.
+   */
+  height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/*
+ * Sem isto, um painel alto -- a coleção tem vinte cartas -- é espremido pelo
+ * flex até o conteúdo vazar por cima da barra de abas e engolir os cliques.
+ * Os filhos guardam a altura natural e quem rola é o painel.
+ */
+.painel > * {
+  flex-shrink: 0;
+}
+
+/* ---------- abas ---------- */
+.abas {
+  display: flex;
+  gap: 6px;
+}
+
+.abas button {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 4px;
+  font-size: 11px;
+}
+
+.abas button.ativa {
+  border-color: var(--arcano);
+  color: var(--arcano);
+  background: var(--painel-alto);
+}
+
+/* ---------- seções ---------- */
+.secao {
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.secao h3 {
+  margin: 0;
+  font-size: 13px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.dica {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--texto-fraco);
+}
+
+.nota {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--texto-fraco);
+}
+
+.fraco {
+  color: var(--texto-fraco);
+  font-weight: 400;
+}
+
+.resumo {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--texto-fraco);
+  padding: 8px 10px;
+  background: var(--fundo);
+  border-radius: 5px;
+}
+
+.resumo strong {
+  color: var(--arcano);
+}
+
+/* ---------- escalação ---------- */
+.escalacao {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.vaga {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 3px;
+  min-width: 0;
+}
+
+.vaga .marca {
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: #0b0d14;
+  font-size: 13px;
+}
+
+.vaga-nome {
+  font-size: 9.5px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vaga .fraco {
+  font-size: 8.5px;
+}
+
+.vaga.ativa {
+  border-color: var(--arcano);
+  background: var(--painel-alto);
+}
+
+/* ---------- coleção ---------- */
+.cartas {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.carta {
+  background: var(--fundo);
+  border: 1px solid var(--linha);
+  border-radius: 5px;
+  padding: 7px 9px;
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 9px;
+  align-items: center;
+}
+
+.carta.bloqueada {
+  opacity: 0.45;
+}
+
+.carta.no-time {
+  border-color: var(--arcano);
+}
+
+.carta .marca {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: #0b0d14;
+}
+
+.raridade {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+
+.astros {
+  color: var(--ouro);
+  letter-spacing: 1px;
+}
+
+/* ---------- invocação ---------- */
+.pity {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pity-linha {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--texto-fraco);
+}
+
+.pity-linha strong {
+  color: var(--texto);
+}
+
+.barra.grande {
+  height: 7px;
+  border-radius: 4px;
+}
+
+.odds {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.odds td {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--linha);
+  color: var(--texto-fraco);
+}
+
+.odds td:last-child {
+  text-align: right;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulls {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.pull {
+  border: 1px solid var(--linha);
+  border-radius: 5px;
+  padding: 6px 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.pull .marca {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: #0b0d14;
+  font-size: 12px;
+}
+
+.pull-nome {
+  font-size: 8.5px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pull-tag {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.destaque {
+  margin: 0;
+  color: var(--energia);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cartao.largo {
+  max-width: 400px;
+}
+
+/* ---------- chips de papel ---------- */
+.chips {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.chip {
+  min-width: 0;
+  padding: 6px 8px;
+  font-size: 10px;
+}
+
+.chip.ativa {
+  border-color: var(--arcano);
+  color: var(--arcano);
+}
+
+.marca.slot {
+  background: var(--painel-alto);
+  color: var(--texto-fraco);
+  border: 1px solid var(--linha);
+}
+
+/* ---------- barra de moedas ---------- */
+.moedas {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.moeda {
+  flex: 1;
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.moeda .valor {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ouro);
+  font-variant-numeric: tabular-nums;
+}
+
+.moeda .rotulo {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--texto-fraco);
+}
+
+/* ---------- cabeçalho do stage ---------- */
+.stage {
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.stage .titulo {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.stage .sub {
+  font-size: 11px;
+  color: var(--texto-fraco);
+}
+
+.selo {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+}
+
+.selo.chefe {
+  color: var(--perigo);
+}
+.selo.faccao-aurora {
+  color: var(--aurora);
+}
+.selo.faccao-abismo {
+  color: var(--abismo);
+}
+.selo.faccao-verdejo {
+  color: var(--verdejo);
+}
+.selo.faccao-forja {
+  color: var(--forja);
+}
+
+/* ---------- arena ---------- */
+.arena {
+  background: linear-gradient(180deg, #121826 0%, #0d1119 100%);
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  padding: 12px;
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  gap: 8px;
+  min-height: 0;
+}
+
+.lado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-content: center;
+  justify-content: center;
+}
+
+.lado.inimigo {
+  align-items: flex-start;
+}
+
+.divisor {
+  height: 1px;
+  background: var(--linha);
+  position: relative;
+}
+
+.divisor span {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  transform: translateX(-50%);
+  background: var(--fundo);
+  padding: 0 8px;
+  font-size: 10px;
+  color: var(--texto-fraco);
+  letter-spacing: 0.15em;
+}
+
+.unidade {
+  width: 84px;
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: 5px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: opacity 0.2s;
+}
+
+.unidade.morto {
+  opacity: 0.25;
+}
+
+.unidade .nome {
+  font-size: 9px;
+  color: var(--texto-fraco);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.unidade .marca {
+  height: 26px;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0b0d14;
+}
+
+.barra {
+  height: 4px;
+  background: #0a0d14;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.barra > i {
+  display: block;
+  height: 100%;
+  background: var(--vida);
+  transition: width 0.12s linear;
+}
+
+.barra.energia > i {
+  background: var(--energia);
+}
+
+.unidade.pronto {
+  border-color: var(--energia);
+}
+
+/* ---------- painel de campeões ---------- */
+.campeoes {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 42vh;
+  overflow-y: auto;
+}
+
+.campeao {
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.campeao .marca {
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: #0b0d14;
+}
+
+.campeao .info .nome {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.campeao .info .detalhe {
+  font-size: 10px;
+  color: var(--texto-fraco);
+}
+
+button {
+  font-family: var(--fonte);
+  font-size: 11px;
+  color: var(--texto);
+  background: var(--painel-alto);
+  border: 1px solid var(--linha);
+  border-radius: 5px;
+  padding: 7px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 74px;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--arcano);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--arcano);
+  outline-offset: 2px;
+}
+
+button .custo {
+  font-size: 10px;
+  color: var(--ouro);
+  font-variant-numeric: tabular-nums;
+}
+
+button.primario {
+  background: var(--arcano);
+  color: #071016;
+  border-color: var(--arcano);
+  font-weight: 700;
+}
+
+button.primario .custo {
+  color: #071016;
+}
+
+.acoes {
+  display: flex;
+  gap: 6px;
+}
+
+.acoes button {
+  flex: 1;
+}
+
+/* ---------- aviso de retorno ---------- */
+.retorno {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 8, 13, 0.86);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  z-index: 10;
+}
+
+.retorno .cartao {
+  background: var(--painel);
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  padding: 22px;
+  max-width: 320px;
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.retorno h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.retorno .ganho {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--ouro);
+  font-variant-numeric: tabular-nums;
+}
+
+.retorno p {
+  margin: 0;
+  font-size: 11px;
+  color: var(--texto-fraco);
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+.moeda .valor.gema { color: var(--energia); }
+.moeda .valor.perg { color: var(--perg); }
+.arena { flex: 1; min-height: 180px; }
+.campeoes { flex: none; max-height: none; }
+
+/* ---------- Fase 3 ---------- */
+.marca.insignia {
+  background: var(--energia);
+  color: #0b0d14;
+}
+
+.custo.insignia {
+  color: var(--energia);
+}
+
+.abas button {
+  font-size: 10px;
+  padding: 9px 2px;
+}
+
+.retorno .cartao p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--texto-fraco);
+  line-height: 1.5;
+}
+
+.retorno .cartao p strong {
+  color: var(--texto);
+}

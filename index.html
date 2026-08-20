@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0E1017" />
+    <title>Arkana Lane</title>
+    <style>
+      /* Higiene de WebView: sem puxar-para-atualizar, sem selecao de texto, sem
+         realce azul no toque, sem rolagem elastica. Sao os quatro detalhes que
+         mais denunciam um jogo web mal empacotado em Android. */
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: #0e1017;
+        color: #e8eaf0;
+        font-family: system-ui, -apple-system, sans-serif;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      /*
+       * O layout do jogo vive em src/ui/estilo.css. Aqui fica só o mínimo para
+       * a tela não piscar branca antes do CSS carregar — qualquer regra de
+       * layout aqui competiria com a folha real e venceria nas propriedades que
+       * ela não declara, que foi como o texto dos cards acabou centralizado.
+       */
+      #app {
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
