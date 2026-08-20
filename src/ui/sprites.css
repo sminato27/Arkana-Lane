@@ -20,47 +20,6 @@
   transform: scaleX(-1);
 }
 
-/*
- * Com sprite de verdade, a unidade da arena inverte: a figura ocupa o topo e as
- * barras viram uma faixa fina embaixo. Antes o retrato dividia a linha com nome
- * e barras, e a arte ficava pequena demais para ser lida — que é o oposto do
- * ponto de ter arte.
- */
-.arena .unidade {
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 2px 4px 4px;
-  max-width: 112px;
-}
-
-.arena .lado.inimigo .unidade {
-  flex-direction: column;
-}
-
-.arena .unidade .marca.sprite.em-arena {
-  width: 64px;
-  height: 64px;
-}
-
-.arena .unidade .corpo {
-  width: 100%;
-  gap: 2px;
-}
-
-.arena .unidade .nome {
-  text-align: center;
-  font-size: 8.5px;
-}
-
-.arena .lado.inimigo .unidade .nome {
-  text-align: center;
-}
-
-.arena .unidade .barra {
-  height: 3px;
-}
-
 .carta .marca.sprite,
 .vaga .marca.sprite,
 .campeao .marca.sprite,
@@ -73,18 +32,4 @@
 .carta,
 .campeao {
   grid-template-columns: 42px 1fr auto;
-}
-
-.arena .unidade {
-  max-width: 172px;
-}
-
-.arena {
-  min-height: 420px;
-  padding: 8px;
-}
-
-.arena .lado {
-  justify-content: center;
-  gap: 2px;
 }

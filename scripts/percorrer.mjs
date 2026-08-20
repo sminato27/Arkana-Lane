@@ -69,8 +69,49 @@ const voltou =
   (await pagina.locator('.campo .lutador').count()) >= 5;
 await pagina.screenshot({ path: `${SAIDA}/arena-limpa.png` });
 
-console.log(JSON.stringify({ relatorio, voltou, erros }, null, 2));
+// Nenhum lutador pode vazar pelas bordas da arena nem cruzar a linha do meio
+// para o lado do adversário. Só medindo o retângulo renderizado dá para saber:
+// as posições são porcentagens, e uma porcentagem sempre "cabe" no papel.
+const arena = await pagina.evaluate(() => {
+  const caixa = document.querySelector('.arena').getBoundingClientRect();
+  const meio = caixa.left + caixa.width / 2;
+  const folga = 1;
+  // A linha de frente encosta na do adversário de propósito. O que não pode é
+  // atravessar o campo: meia largura de sprite é o limite do encontro.
+  const encontro = caixa.width * 0.16;
+
+  const lutadores = [...document.querySelectorAll('.campo .lutador')].map((el) => {
+    const r = el.getBoundingClientRect();
+    const meuLado = el.classList.contains('inimigo') ? 'inimigo' : 'jogador';
+    return {
+      lado: meuLado,
+      vazaLateral: r.left < caixa.left - folga || r.right > caixa.right + folga,
+      vazaVertical: r.top < caixa.top - folga || r.bottom > caixa.bottom + folga,
+      invadeMeio:
+        meuLado === 'jogador' ? r.right > meio + encontro : r.left < meio - encontro,
+      largura: Math.round(r.width),
+    };
+  });
+
+  return {
+    total: lutadores.length,
+    vazando: lutadores.filter((l) => l.vazaLateral || l.vazaVertical).length,
+    invadindo: lutadores.filter((l) => l.invadeMeio).length,
+    // Os dois lados precisam ser simétricos: mesma quantidade em campo.
+    porLado: {
+      jogador: lutadores.filter((l) => l.lado === 'jogador').length,
+      inimigo: lutadores.filter((l) => l.lado === 'inimigo').length,
+    },
+    larguras: [...new Set(lutadores.map((l) => l.largura))].sort((a, b) => a - b),
+  };
+});
+
+console.log(JSON.stringify({ relatorio, voltou, arena, erros }, null, 2));
 await navegador.close();
 
-const falhou = relatorio.some((r) => !r.todosClicaveis || !r.barraVisivel) || !voltou;
+const falhou =
+  relatorio.some((r) => !r.todosClicaveis || !r.barraVisivel) ||
+  !voltou ||
+  arena.vazando > 0 ||
+  arena.invadindo > 0;
 process.exit(falhou ? 1 : 0);

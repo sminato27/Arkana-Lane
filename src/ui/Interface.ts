@@ -625,13 +625,15 @@ export class Interface {
 
     return unidades.map((c, i) => {
       const p = posicoes[i] ?? posicaoDeChefe();
-      const borda = lado === 'jogador' ? `left:${p.x}%` : `right:${p.x}%`;
+      // `p.x` é medido sobre a metade do lado; metade da arena é 50% dela.
+      const dentro = (p.x / 2).toFixed(2);
+      const borda = lado === 'jogador' ? `left:${dentro}%` : `right:${dentro}%`;
       const morto = c.hp <= 0;
       const pronto = !morto && c.energia >= COMBATE.energiaUltimate;
       const vida = Math.max(0, Math.min(1, c.hp / c.atributos.hp));
 
       return `
-        <div class="lutador${morto ? ' morto' : ''}${pronto ? ' pronto' : ''}"
+        <div class="lutador ${lado}${morto ? ' morto' : ''}${pronto ? ' pronto' : ''}"
           style="${borda};top:${p.y}%;--escala:${p.escala}">
           ${retrato(c.id, c.faccao, c.nome, 'em-arena', lado === 'inimigo')}
           <div class="vida"><i style="width:${(vida * 100).toFixed(1)}%"></i></div>
