@@ -81,20 +81,50 @@ export function coresPara(
   ];
 }
 
+function paraHex([r, g, b]: [number, number, number]): string {
+  return `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+}
+
 /**
- * Cor mais próxima, por distância euclidiana ponderada.
+ * A paleta com um degrau intermediário entre cada par de tons de uma rampa.
+ *
+ * Serve para **cenário**, não para campeão. Um céu de trezentos pixels de altura
+ * em quatro tons vira quatro faixas chapadas; o campeão, em 96px, não tem espaço
+ * para banda nenhuma e fica melhor com poucos tons bem separados.
+ *
+ * Os degraus são a média de duas cores que já existem, então nada de fora entra:
+ * o fundo continua sendo feito das mesmas cores dos personagens, só que com o
+ * dobro de resolução tonal.
+ */
+export function paletaDeFundo(): readonly string[] {
+  const rampas = [NEUTROS, FACCAO_AURORA, FACCAO_ABISMO, FACCAO_VERDEJO, FACCAO_FORJA, ARCANO];
+  const saida = new Set<string>();
+
+  for (const rampa of rampas) {
+    for (let i = 0; i < rampa.length; i++) {
+      saida.add(rampa[i]!);
+      if (i + 1 >= rampa.length) continue;
+      const a = hexParaRgb(rampa[i]!);
+      const b = hexParaRgb(rampa[i + 1]!);
+      saida.add(paraHex([0, 1, 2].map((c) => Math.round((a[c]! + b[c]!) / 2)) as [number, number, number]));
+    }
+  }
+
+  return [...saida];
+}
+
+/**
+ * Cor mais próxima dentro de um conjunto, por distância euclidiana ponderada.
  *
  * Os pesos aproximam a sensibilidade do olho: verde pesa mais que azul. Sem
  * eles, tons de pele caem em cinza com frequência incômoda.
  */
-export function corMaisProxima(
+export function corMaisProximaEm(
   r: number,
   g: number,
   b: number,
-  faccao?: keyof typeof RAMPA_POR_FACCAO,
-  secundaria?: keyof typeof RAMPA_POR_FACCAO,
+  candidatas: readonly string[],
 ): string {
-  const candidatas = coresPara(faccao, secundaria);
   let melhor = 0;
   let menorDistancia = Infinity;
 
@@ -109,3 +139,17 @@ export function corMaisProxima(
 
   return candidatas[melhor]!;
 }
+
+export function corMaisProxima(
+  r: number,
+  g: number,
+  b: number,
+  faccao?: keyof typeof RAMPA_POR_FACCAO,
+  secundaria?: keyof typeof RAMPA_POR_FACCAO,
+): string {
+  return corMaisProximaEm(r, g, b, coresPara(faccao, secundaria));
+}
+
+/** Largura e altura do cenário pintado, na mesma grade de pixel dos sprites. */
+export const LARGURA_CENARIO = 320;
+export const ALTURA_CENARIO = 560;

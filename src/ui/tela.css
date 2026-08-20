@@ -346,3 +346,19 @@
     animation: none;
   }
 }
+
+/* ---------- cenário pintado ----------
+ * Com arte de fundo, a camada do céu carrega a imagem inteira e o horizonte
+ * passa a ser o da arte. Esticar em vez de `cover` mantém o horizonte na mesma
+ * porcentagem em qualquer proporção de tela — que é o que faz os lutadores
+ * pisarem no chão desenhado em vez de flutuarem acima ou afundarem nele.
+ */
+.arena.pintada .ceu {
+  inset: 0;
+  image-rendering: pixelated;
+}
+
+.arena.pintada .chao,
+.arena.pintada .bruma {
+  display: none;
+}

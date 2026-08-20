@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm run test",
     "check:navegador": "node scripts/checar-navegador.mjs",
-    "arte": "node scripts/normalizar-arte.mjs"
+    "arte": "node scripts/normalizar-arte.mjs",
+    "cenario": "node scripts/normalizar-cenario.mjs"
   },
   "dependencies": {
     "break_infinity.js": "^2.0.0"

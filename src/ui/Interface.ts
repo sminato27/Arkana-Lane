@@ -15,6 +15,7 @@ import { buscarCampeao } from '../core/data/campeoes.ts';
 import { spriteDe } from './sprites.ts';
 import { posicionar, posicaoDeChefe } from './formacao.ts';
 import { cenarioDoStage } from './cenario.ts';
+import { fundoDe } from './cenarios.ts';
 import { COMBATE, PRESTIGIO } from '../core/sim/balance.ts';
 import {
   custoDaReliquia,
@@ -586,9 +587,25 @@ export class Interface {
     );
     if (this.assinaturas.get('cenario-aplicado') !== cenario.nome) {
       this.assinaturas.set('cenario-aplicado', cenario.nome);
-      this.elArena.querySelector<HTMLElement>('.ceu')!.style.background = cenario.ceu;
-      this.elArena.querySelector<HTMLElement>('.chao')!.style.background = cenario.chao;
-      this.elArena.querySelector<HTMLElement>('.bruma')!.style.background = cenario.bruma;
+
+      // Com fundo pintado, ele substitui céu e chão inteiros: o horizonte passa
+      // a ser o da imagem, e um gradiente por baixo só apareceria nas bordas.
+      //
+      // As propriedades vão por extenso, e não pelo atalho `background`: o
+      // atalho zera `background-size` no estilo inline, que vence a folha de
+      // estilo, e a imagem sairia no tamanho natural em vez de esticada.
+      const fundo = fundoDe(cenario.id);
+      const ceu = this.elArena.querySelector<HTMLElement>('.ceu')!;
+      this.elArena.classList.toggle('pintada', fundo !== null);
+      ceu.style.cssText = fundo
+        ? `background-image:url(${fundo});background-size:100% 100%;background-repeat:no-repeat`
+        : `background:${cenario.ceu}`;
+      this.elArena.querySelector<HTMLElement>('.chao')!.style.background = fundo
+        ? 'none'
+        : cenario.chao;
+      this.elArena.querySelector<HTMLElement>('.bruma')!.style.background = fundo
+        ? 'none'
+        : cenario.bruma;
     }
 
     this.trocar(
